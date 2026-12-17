@@ -195,10 +195,8 @@ private struct ScheduleCalendarCardView: View {
                     selectedGamesContent
                 }
             } else if viewModel.isLoadingDisplayedMonth {
-                ScheduleLoadingPlaceholderView(
-                    title: emptyMonthTitle,
-                    message: "일정을 불러오는 중입니다"
-                )
+                // 첫 로딩: 스피너 대신 달력과 경기 카드 모양의 스켈레톤을 보여줍니다.
+                ScheduleMonthSkeletonView()
             } else if viewModel.hasAvailableMonths {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -259,15 +257,9 @@ private struct ScheduleCalendarCardView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
 
-            if viewModel.isLoadingDisplayedMonth {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("공식 월간 일정 불러오는 중")
-                        .font(.caption)
-                        .foregroundStyle(appModel.favoriteStadiumPalette?.textSecondary ?? .secondary)
-                }
-            } else if let statusMessage = viewModel.statusMessage {
+            // 로딩 중 표시는 날짜 칸의 스켈레톤 마커가 대신하므로 별도 스피너 줄은 두지 않습니다.
+            if viewModel.isLoadingDisplayedMonth == false,
+               let statusMessage = viewModel.statusMessage {
                 Text(statusMessage)
                     .font(.caption)
                     .foregroundStyle(appModel.favoriteStadiumPalette?.textSecondary ?? .secondary)
@@ -288,10 +280,8 @@ private struct ScheduleCalendarCardView: View {
     private var selectedGamesContent: some View {
         switch viewModel.selectedGamesContentState {
         case .initialLoading:
-            ScheduleLoadingPlaceholderView(
-                title: selectedDayTitle,
-                message: "일정을 불러오는 중입니다"
-            )
+            // 선택한 날짜의 경기 목록 자리에 경기 카드 스켈레톤 2장을 보여줍니다.
+            ScheduleGamesSkeletonView(rowCount: 2)
         case .loadedEmpty:
             EmptyStateView(
                 systemImage: "calendar",
@@ -465,7 +455,12 @@ private struct ScheduleCalendarCardView: View {
 
     @ViewBuilder
     private func dayMarker(for day: MyTeamCalendarDay) -> some View {
-        if let opponentName = opponentMarkerText(for: day) {
+        // 이번 달 일정을 받는 중이고 아직 경기 정보가 없는 날짜에는 작은 스켈레톤 마커를 깜빡이게 합니다.
+        if viewModel.isLoadingDisplayedMonth, day.isInDisplayedMonth, day.hasGames == false {
+            ScheduleSkeletonBlock(width: 18, height: 6, cornerRadius: 3)
+                .scheduleSkeletonShimmer()
+                .frame(maxWidth: .infinity, minHeight: 18)
+        } else if let opponentName = opponentMarkerText(for: day) {
             Text(opponentName)
                 .font(.caption2)
                 .foregroundStyle(markerColor(for: day))
@@ -646,25 +641,133 @@ private struct ScheduleCalendarCardView: View {
     }
 }
 
-// ScheduleLoadingPlaceholderView 구조체는 화면에 표시되는 SwiftUI 뷰 구성을 담당합니다.
-private struct ScheduleLoadingPlaceholderView: View {
-    @Environment(AppModel.self) private var appModel
-    let title: String
-    let message: String
+// ScheduleSkeletonBlock 구조체는 스켈레톤 로딩 화면의 회색 블록을 그립니다.
+private struct ScheduleSkeletonBlock: View {
+    var width: CGFloat?
+    var height: CGFloat
+    var cornerRadius: CGFloat = 6
 
     var body: some View {
-        VStack(spacing: 8) {
-            ProgressView()
-                .controlSize(.regular)
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(appModel.favoriteStadiumPalette?.textPrimary ?? .primary)
-            Text(message)
-                .font(.caption)
-                .foregroundStyle(appModel.favoriteStadiumPalette?.textSecondary ?? .secondary)
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(StadiumPalette.app.ghostBorder)
+            .frame(width: width, height: height)
+    }
+}
+
+// ScheduleSkeletonShimmer 수정자는 스켈레톤 블록 위로 빛이 지나가는 애니메이션을 입힙니다.
+// 동작 줄이기 설정이 켜져 있으면 애니메이션 없이 정적인 블록만 보여줍니다.
+private struct ScheduleSkeletonShimmer: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if reduceMotion == false {
+                    GeometryReader { geometry in
+                        LinearGradient(
+                            colors: [.clear, .white.opacity(0.38), .clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        .frame(width: geometry.size.width * 0.6)
+                        .offset(x: geometry.size.width * (-0.6 + 1.6 * phase))
+                    }
+                    .mask(content)
+                    .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                guard reduceMotion == false else { return }
+                phase = 0
+                withAnimation(.linear(duration: 1.25).repeatForever(autoreverses: false)) {
+                    phase = 1
+                }
+            }
+    }
+}
+
+private extension View {
+    func scheduleSkeletonShimmer() -> some View {
+        modifier(ScheduleSkeletonShimmer())
+    }
+}
+
+// ScheduleGameRowSkeletonView 구조체는 ScheduleGameRow와 같은 크기의 로딩 자리표시자를 그립니다.
+private struct ScheduleGameRowSkeletonView: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        ScheduleSkeletonBlock(width: 52, height: 22, cornerRadius: 11)
+                        ScheduleSkeletonBlock(width: 112, height: 16)
+                    }
+                    ScheduleSkeletonBlock(width: 148, height: 12)
+                }
+                Spacer(minLength: 0)
+                ScheduleSkeletonBlock(width: 46, height: 22, cornerRadius: 11)
+            }
+            ScheduleSkeletonBlock(width: nil, height: 44, cornerRadius: 14)
+                .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, minHeight: 104)
-        .padding(.vertical, 8)
+        .scheduleSkeletonShimmer()
+        .cardSurface(padding: 16, cornerRadius: 20)
+    }
+}
+
+// ScheduleGamesSkeletonView 구조체는 선택한 날짜의 경기 목록을 불러오는 동안 보여줄 스켈레톤입니다.
+private struct ScheduleGamesSkeletonView: View {
+    let rowCount: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                ScheduleSkeletonBlock(width: 150, height: 16)
+                Spacer()
+                ScheduleSkeletonBlock(width: 52, height: 22, cornerRadius: 11)
+            }
+            .scheduleSkeletonShimmer()
+            ForEach(0..<rowCount, id: \.self) { _ in
+                ScheduleGameRowSkeletonView()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("일정을 불러오는 중입니다")
+    }
+}
+
+// ScheduleMonthSkeletonView 구조체는 월간 달력과 경기 목록을 처음 불러오는 동안 보여줄 스켈레톤입니다.
+private struct ScheduleMonthSkeletonView: View {
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 12) {
+                HStack {
+                    ScheduleSkeletonBlock(width: 28, height: 28, cornerRadius: 8)
+                    Spacer()
+                    VStack(spacing: 6) {
+                        ScheduleSkeletonBlock(width: 110, height: 20)
+                        ScheduleSkeletonBlock(width: 70, height: 10)
+                    }
+                    Spacer()
+                    ScheduleSkeletonBlock(width: 28, height: 28, cornerRadius: 8)
+                }
+                LazyVGrid(columns: columns, spacing: 6) {
+                    ForEach(0..<35, id: \.self) { _ in
+                        ScheduleSkeletonBlock(width: nil, height: 40, cornerRadius: 12)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .scheduleSkeletonShimmer()
+            .cardSurface(padding: 16, cornerRadius: 22)
+
+            ScheduleGamesSkeletonView(rowCount: 2)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("일정을 불러오는 중입니다")
     }
 }
 
