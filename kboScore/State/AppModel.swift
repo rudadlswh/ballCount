@@ -4808,6 +4808,15 @@ final class AppModel {
             preferredMonthKey: monthKey,
             preferredMonthGames: preferredMonthGames
         )
+        // 메모리에 일정이 없는 상태(백그라운드 실행, 네트워크 실패, 비시즌 빈 응답)에서
+        // 만든 nil 스냅샷이 저장된 정상 스냅샷을 지우지 않게 합니다.
+        // nil 저장은 응원팀 해제(위 가드)에서만 합니다.
+        if snapshot == nil, reason.contains("favoriteTeamChanged") == false {
+            #if DEBUG
+            print("[WidgetSnapshot] skipped reason=nilSnapshotPreserved source=\(reason)")
+            #endif
+            return
+        }
         let sourceMonthlyGames = favoriteTeamWidgetSourceMonthlyGames(
             for: widgetMonthKey,
             preferredMonthGames: preferredMonthGames
@@ -4824,6 +4833,16 @@ final class AppModel {
             incomingMyTeamCount: incomingMyTeamCount,
             reason: reason
         ) {
+            return
+        }
+        // 월간 조회가 실패한 뒤 빈 로컬 캐시로 채우는 경로(.appModelMonthly)는 위 보존 검사를 건너뛰므로,
+        // 출처와 무관하게 0경기 스냅샷이 같은 팀·같은 달의 경기 있는 스냅샷을 덮지 않게 합니다.
+        // 응원팀을 바꾼 경우에는 이전 팀 스냅샷을 지켜야 할 이유가 없으므로 적용하지 않습니다.
+        if reason.contains("favoriteTeamChanged") == false,
+           shouldPreserveNonEmptyWidgetSnapshot(over: snapshot) {
+            #if DEBUG
+            print("[WidgetSnapshot] skipped reason=emptySchedulePreserved source=\(reason)")
+            #endif
             return
         }
         if shouldPreserveExistingWidgetSnapshot(over: snapshot, incomingSource: resolvedIncomingSource) {
@@ -5148,6 +5167,24 @@ final class AppModel {
             incomingCount: incomingCount,
             incomingSource: incomingSource
         )
+    }
+
+    // 새로 만든 스냅샷이 표시 월 기준 0경기인데, 메모리 또는 위젯 저장소에 같은 팀·같은 달의
+    // 경기 있는 스냅샷이 이미 있으면 true를 돌려줍니다. 이때 0경기 스냅샷은 저장하지 않습니다.
+    private func shouldPreserveNonEmptyWidgetSnapshot(
+        over snapshot: FavoriteTeamScheduleWidgetSnapshot?
+    ) -> Bool {
+        guard let snapshot,
+              snapshotDisplayedMonthGameCount(snapshot) == 0 else {
+            return false
+        }
+        let incomingMonth = FavoriteTeamScheduleWidgetSnapshotMonthPolicy.monthKey(for: snapshot.displayedMonth)
+        return [lastFavoriteTeamWidgetSnapshot, FavoriteTeamScheduleWidgetShared.loadSnapshot()].contains { existing in
+            guard let existing else { return false }
+            return existing.teamID == snapshot.teamID
+                && FavoriteTeamScheduleWidgetSnapshotMonthPolicy.monthKey(for: existing.displayedMonth) == incomingMonth
+                && snapshotDisplayedMonthGameCount(existing) > 0
+        }
     }
 
     private func shouldPreserveWidgetSnapshot(

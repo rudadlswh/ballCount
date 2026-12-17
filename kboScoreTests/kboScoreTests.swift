@@ -16042,6 +16042,49 @@ struct kboScoreTests {
         #expect(FavoriteTeamScheduleWidgetShared.loadSnapshotSourceMonthlyCount() == juneSchedule.count)
     }
 
+    // 회귀 테스트: 메모리에 일정이 없고 월간 조회까지 실패한 상태에서 포그라운드 새로고침이 돌면
+    // 저장된 정상 위젯 스냅샷이 빈(nil/0경기) 스냅샷으로 덮여 위젯이 "일정을 확인해 주세요"로 바뀌던 문제를 막습니다.
+    @Test func emptyMemoryForegroundRefreshDoesNotEraseExistingWidgetSnapshot() async throws {
+        FavoriteTeamScheduleWidgetShared.saveState(favoriteTeamID: nil, snapshot: nil)
+        defer { FavoriteTeamScheduleWidgetShared.saveState(favoriteTeamID: nil, snapshot: nil) }
+        let referenceDate = isoDate("2026-06-21T09:00:00+09:00")
+        let currentMonthKey = KBOMonthScheduleKey(year: 2026, month: 6)
+        let juneSchedule = try makeScheduleMonthGames(count: 110, year: 2026, month: 6)
+        let teams = MockKBOData.makeBootstrap().teams
+        let fullMonthModel = AppModel(
+            bootstrap: KBOBootstrapData(teams: teams, games: [], notifications: [], settings: .default),
+            usePersistedSettings: false,
+            currentDateProvider: { referenceDate }
+        )
+
+        fullMonthModel.settings.favoriteTeamID = "lotte"
+        await fullMonthModel.updateFavoriteTeamScheduleWidgetSnapshot(
+            fromScheduleTabMonthGames: juneSchedule,
+            monthKey: currentMonthKey,
+            reason: "scheduleTabMonth"
+        )
+        let fullSnapshot = try #require(FavoriteTeamScheduleWidgetShared.loadSnapshot())
+
+        // 백그라운드 실행이나 네트워크 실패처럼 메모리에 일정이 하나도 없는 새 프로세스를 흉내 냅니다.
+        var lotteSettings = AppSettings.default
+        lotteSettings.favoriteTeamID = "lotte"
+        let emptyModel = AppModel(
+            repository: StubRepository(
+                fetchMonthlySchedule: { _ in throw URLError(.notConnectedToInternet) },
+                fetchSchedule: { _ in [] }
+            ),
+            bootstrap: KBOBootstrapData(teams: teams, games: [], notifications: [], settings: lotteSettings),
+            usePersistedSettings: false,
+            currentDateProvider: { referenceDate }
+        )
+
+        await emptyModel.refreshTodayOnForeground()
+        let afterSnapshot = try #require(FavoriteTeamScheduleWidgetShared.loadSnapshot())
+
+        #expect(afterSnapshot == fullSnapshot)
+        #expect(FavoriteTeamScheduleWidgetShared.loadFavoriteTeamID() == "lotte")
+    }
+
     @Test func homeFavoritePartialSnapshotDoesNotOverwriteExistingWidgetSnapshotWithoutSourceCount() async throws {
         FavoriteTeamScheduleWidgetShared.saveState(favoriteTeamID: nil, snapshot: nil)
         defer { FavoriteTeamScheduleWidgetShared.saveState(favoriteTeamID: nil, snapshot: nil) }

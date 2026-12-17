@@ -16,6 +16,14 @@ struct HomeView: View {
         postseason.bracket(standings: appModel.standingsSnapshots, liveGames: appModel.games)
     }
 
+    private var showsSeasonRecord: Bool {
+        let bracket = postseason.season.map {
+            PostseasonBracket.make(season: $0, schedules: postseason.schedules,
+                                  standings: appModel.standingsSnapshots, liveGames: appModel.games)
+        }
+        return HomeSeasonRecordVisibility.isOffseason(at: Date(), postseason: bracket)
+    }
+
     var body: some View {
         NavigationStack {
             DashboardScrollView {
@@ -144,13 +152,27 @@ struct HomeView: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }.buttonStyle(.plain)
-            let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout())
-            layout {
-                AppMetric(value: "\(snapshot.rank)위", label: "리그 순위", highlighted: true)
-                if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
-                AppMetric(value: snapshot.winPercentageText, label: "승률")
-                if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
-                AppMetric(value: snapshot.currentStreakText, label: "최근 흐름")
+            VStack(alignment: .leading, spacing: 16) {
+                if showsSeasonRecord {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("시즌 총 성적 · 정규시즌 \(snapshot.gamesPlayed)경기")
+                            .font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
+                        Text(snapshot.recordText)
+                            .font(.title2.weight(.semibold)).monospacedDigit()
+                            .foregroundStyle(StadiumPalette.app.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Divider()
+                }
+                let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout())
+                layout {
+                    AppMetric(value: "\(snapshot.rank)위", label: "리그 순위", highlighted: true)
+                    if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
+                    AppMetric(value: snapshot.winPercentageText, label: "승률")
+                    if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
+                    AppMetric(value: snapshot.currentStreakText, label: "최근 흐름")
+                }
             }.cardSurface(padding: 16)
         }
     }
