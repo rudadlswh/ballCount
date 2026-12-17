@@ -15,6 +15,8 @@ import Foundation
 final class ScheduleRefreshCoordinator {
     private var cachedMonths: [KBOMonthScheduleKey: ScheduleMonthCacheEntry] = [:]
     private var failedMonths: Set<KBOMonthScheduleKey> = []
+    // 디스크 캐시로 먼저 화면에 띄운 달입니다. 네트워크 재검증이 성공하면 제거됩니다.
+    private var diskPrimedMonths: Set<KBOMonthScheduleKey> = []
     private var inFlightMonthTasks: [String: Task<ScheduleMonthCacheEntry, Error>] = [:]
     private var inFlightDateKeys: Set<String> = []
     private var inFlightReconciliationKeys: Set<String> = []
@@ -43,6 +45,31 @@ final class ScheduleRefreshCoordinator {
         cachedMonths[key]?.games.first?.scheduledStart
     }
 
+    // primeMonthFromDiskCacheIfNeeded 메서드는 메모리 캐시가 없을 때 디스크 캐시(만료 포함)를 먼저 올려 즉시 표시할 수 있게 합니다.
+    // 반환값이 true이면 화면을 바로 그릴 수 있고, 이어지는 loadMonth 호출이 백그라운드에서 최신 데이터로 재검증합니다.
+    func primeMonthFromDiskCacheIfNeeded(
+        _ key: KBOMonthScheduleKey,
+        appModel: AppModel,
+        callSite: String
+    ) async -> Bool {
+        guard cachedMonths[key] == nil else { return false }
+        let startedAt = Date()
+        guard let cachedGames = await appModel.fetchCachedScheduleTabMonth(
+            for: key,
+            callSite: callSite,
+            reason: "diskPrime"
+        ) else {
+            return false
+        }
+        let entry = await ScheduleMonthCacheEntry.build(key: key, games: cachedGames)
+        // 디스크를 읽는 동안 네트워크 결과가 먼저 들어왔으면 더 최신 값을 유지합니다.
+        guard cachedMonths[key] == nil else { return true }
+        cachedMonths[key] = entry
+        diskPrimedMonths.insert(key)
+        AppLog.info(.schedule, "[Schedule] disk cache primed month=\(key.yearMonthText) games=\(entry.games.count) durationMs=\(Self.durationMilliseconds(since: startedAt))")
+        return true
+    }
+
     // loadMonth 메서드는 필요한 데이터를 조회하고 로딩 상태를 갱신합니다.
     func loadMonth(
         _ key: KBOMonthScheduleKey,
@@ -54,17 +81,19 @@ final class ScheduleRefreshCoordinator {
         let startedAt = Date()
         AppLog.info(.schedule, "[Schedule] refresh start month=\(key.yearMonthText) callSite=\(callSite) reason=\(reason) forceRefresh=\(forceRefresh)")
         if let cachedEntry = cachedMonths[key] {
+            let needsRevalidation = diskPrimedMonths.contains(key)
             await applyDisplayCacheEntry(
                 cachedEntry,
                 key: key,
                 appModel: appModel,
                 callSite: callSite,
                 reason: reason,
-                source: "memory",
+                source: needsRevalidation ? "disk" : "memory",
                 forceRefresh: forceRefresh,
                 durationMs: Self.durationMilliseconds(since: startedAt)
             )
-            guard forceRefresh else { return }
+            // 디스크 캐시로 먼저 띄운 달은 메모리 히트여도 저장소(TTL)/네트워크로 재검증합니다.
+            guard forceRefresh || needsRevalidation else { return }
         } else if forceRefresh,
                   let cachedGames = await appModel.fetchCachedScheduleTabMonth(
                     for: key,
@@ -104,6 +133,7 @@ final class ScheduleRefreshCoordinator {
                 let entry = try await task.value
                 let resolvedEntry = entryPreservingExistingCacheIfNeeded(entry, for: key, callSite: callSite, reason: reason)
                 failedMonths.remove(key)
+                diskPrimedMonths.remove(key)
                 appModel.mergeScheduleTabMonthGamesForAttendance(
                     resolvedEntry.games,
                     monthKey: key,
@@ -137,6 +167,7 @@ final class ScheduleRefreshCoordinator {
             let entry = try await task.value
             let resolvedEntry = entryPreservingExistingCacheIfNeeded(entry, for: key, callSite: callSite, reason: reason)
             failedMonths.remove(key)
+            diskPrimedMonths.remove(key)
             appModel.mergeScheduleTabMonthGamesForAttendance(
                 resolvedEntry.games,
                 monthKey: key,

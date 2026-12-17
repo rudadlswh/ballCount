@@ -4,6 +4,27 @@ import Testing
 
 @MainActor
 struct PostseasonBracketTests {
+    @Test func seasonRecordUsesWinterFallbackOnlyWithoutCurrentPostseasonFixtures() {
+        for month in 1...12 {
+            let now = date(String(format: "2026-%02d-15T12:00:00+09:00", month))
+            #expect(HomeSeasonRecordVisibility.isOffseason(at: now, postseason: nil) == (month <= 2 || month >= 11))
+            #expect(HomeSeasonRecordVisibility.isOffseason(at: now, postseason: make([:])) == (month <= 2 || month >= 11))
+        }
+    }
+
+    @Test func seasonRecordStaysHiddenDuringPostseasonEvenInNovember() {
+        let bracket = make([.koreanSeries: [game(status: .upcoming, date: "2026-11-01T18:30:00+09:00")]])
+        #expect(!HomeSeasonRecordVisibility.isOffseason(at: date("2026-11-02T12:00:00+09:00"), postseason: bracket))
+    }
+
+    @Test func seasonRecordAppearsTheDayAfterChampionshipInKorea() {
+        let wins = (1...4).map { game(away: "samsung", home: "kt", date: "2026-10-30T18:30:00+09:00", providerID: "ks\($0)") }
+        let bracket = make([.koreanSeries: wins])
+        #expect(!HomeSeasonRecordVisibility.isOffseason(at: date("2026-10-30T14:59:59Z"), postseason: bracket))
+        #expect(HomeSeasonRecordVisibility.isOffseason(at: date("2026-10-30T15:00:00Z"), postseason: bracket))
+        #expect(!HomeSeasonRecordVisibility.isOffseason(at: date("2027-06-01T12:00:00+09:00"), postseason: bracket))
+    }
+
     @Test func seedsAppearInAscendingBracketWithoutInventingWinners() {
         let bracket = make([.wildCard: [game(status: .upcoming)]])
         #expect(bracket.series.map { $0.seededTeam?.id } == ["lg", "kia", "samsung", "kt"])

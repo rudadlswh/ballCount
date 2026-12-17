@@ -71,6 +71,20 @@ final class LandscapeLayoutTests: XCTestCase {
         XCTAssertEqual(colors[1], colors[2])
     }
 
+    @MainActor func testStandingsOpensSearchablePlayerRecords() throws {
+        let app = launchApp()
+        app.tabBars.buttons["순위"].tap()
+        app.buttons["선수 기록"].tap()
+        XCTAssertTrue(app.navigationBars["선수 기록"].waitForExistence(timeout: 10))
+        let pitching = app.buttons["탈삼진 순위"]
+        pitching.tap()
+        XCTAssertTrue(pitching.isSelected)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("김도영")
+        XCTAssertEqual(search.value as? String, "김도영")
+    }
+
     @MainActor func testStandingsUsesAvailableWidthOrKeepsTeamColumnFixed() throws {
         let app = launchApp()
         app.tabBars.buttons["순위"].tap()

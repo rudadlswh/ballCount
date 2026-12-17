@@ -18,6 +18,7 @@ struct StandingsView: View {
     @ScaledMetric(relativeTo: .subheadline) private var tableTextScale = 1.0
     @ScaledMetric(relativeTo: .largeTitle) private var rankSize = 36.0
     @State private var showsTeamComparison = false
+    @State private var showsPlayerRecords = false
 
     private var season: Int { Calendar.current.component(.year, from: Date()) }
 
@@ -40,12 +41,29 @@ struct StandingsView: View {
             .sheet(isPresented: $showsTeamComparison) {
                 StandingsComparisonView(season: season)
             }
+            .sheet(isPresented: $showsPlayerRecords) {
+                PlayerRecordsView(season: season)
+            }
         }
     }
 
     private func standingsContent(isExpanded: Bool) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             AppScreenHeader(title: "순위", subtitle: "우리 팀의 오늘을 한눈에")
+            Button {
+                showsPlayerRecords = true
+            } label: {
+                HStack {
+                    Label("선수 기록", systemImage: "person.text.rectangle")
+                        .font(.headline)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                }
+                .cardSurface(padding: 14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("선수를 검색하고 시즌별 기록을 확인합니다")
             if let favorite = appModel.standingsSnapshots.first(where: { $0.team.id == appModel.settings.favoriteTeamID }) {
                 favoriteSummary(favorite)
             }

@@ -204,6 +204,19 @@ final class ScheduleViewModel: ObservableObject {
         appModel: AppModel
     ) async {
         let key = monthKey(for: month)
+        // 저장된 일정(만료되었어도)이 있으면 네트워크를 기다리지 않고 먼저 그립니다.
+        if await refreshCoordinator.primeMonthFromDiskCacheIfNeeded(
+            key,
+            appModel: appModel,
+            callSite: "ScheduleViewModel.loadMonth"
+        ) {
+            applyPendingAutomaticSelectionIfNeeded(for: key)
+            setLoadingDisplayedMonth(false)
+            await rebuildPresentation(
+                favoriteTeamID: appModel.settings.favoriteTeamID,
+                attendedGameKeys: appModel.attendedGameKeys
+            )
+        }
         let hasCachedMonth = refreshCoordinator.hasCachedMonth(key)
 
         setLoadingDisplayedMonth(hasCachedMonth == false)
