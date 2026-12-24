@@ -39,6 +39,7 @@ final class ScheduleViewModel: ObservableObject {
 
     private let refreshCoordinator = ScheduleRefreshCoordinator()
     private var pendingAutomaticSelectionMonthKey: KBOMonthScheduleKey?
+    private var latestPublishedMonth: Date?
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
@@ -47,6 +48,16 @@ final class ScheduleViewModel: ObservableObject {
 
     var displayedMonthKey: KBOMonthScheduleKey {
         monthKey(for: displayedMonth)
+    }
+
+    private var latestAllowedMonth: Date {
+        ScheduleNavigationLimit.latestAllowedMonth(
+            currentDate: Date(), latestPublishedMonth: latestPublishedMonth, calendar: calendar
+        )
+    }
+
+    func canSelectDate(_ date: Date) -> Bool {
+        startOfMonth(for: date) <= latestAllowedMonth
     }
 
     var selectedGamesContentState: ScheduleSelectedGamesContentState {
@@ -125,7 +136,7 @@ final class ScheduleViewModel: ObservableObject {
         let previousKey = displayedMonthKey
         let requestedMonth = startOfMonth(for: month)
         let requestedKey = monthKey(for: requestedMonth)
-        guard requestedKey != previousKey else { return }
+        guard requestedKey != previousKey, canSelectDate(requestedMonth) else { return }
 
 #if DEBUG
         print("ScheduleMonthChanged from=\(previousKey.yearMonthText) to=\(requestedKey.yearMonthText)")
@@ -149,6 +160,7 @@ final class ScheduleViewModel: ObservableObject {
         favoriteTeamID: String?,
         attendedGameKeys: Set<String>
     ) {
+        guard canSelectDate(date) else { return }
         let startedAt = Date()
         selectedDate = date
         pendingAutomaticSelectionMonthKey = nil
@@ -181,7 +193,8 @@ final class ScheduleViewModel: ObservableObject {
             attendedGameKeys: attendedGameKeys,
             cachedMonthEntries: refreshCoordinator.cachedMonthEntries,
             failedMonthKeys: refreshCoordinator.failedMonthKeys,
-            currentDate: Date()
+            currentDate: Date(),
+            latestPublishedMonth: latestPublishedMonth
         )
         apply(presentation)
     }
@@ -237,11 +250,30 @@ final class ScheduleViewModel: ObservableObject {
             reason: forceRefresh ? "refreshDisplayedMonth" : "loadDisplayedMonth"
         )
 
+        await updateNavigationLimit(appModel: appModel)
         applyPendingAutomaticSelectionIfNeeded(for: key)
         await rebuildPresentation(
             favoriteTeamID: appModel.settings.favoriteTeamID,
             attendedGameKeys: appModel.attendedGameKeys
         )
+    }
+
+    private func updateNavigationLimit(appModel: AppModel) async {
+        if let knownMonth = appModel.nearestScheduleMonth(to: .distantFuture, filter: .all) {
+            latestPublishedMonth = max(latestPublishedMonth ?? knownMonth, knownMonth)
+        }
+        guard !Task.isCancelled, startOfMonth(for: displayedMonth) == latestAllowedMonth else { return }
+
+        // Check the month beyond the published range so newly registered games unlock navigation.
+        let nextMonth = shiftedMonth(from: latestAllowedMonth, by: 1)
+        let key = monthKey(for: nextMonth)
+        guard let games = try? await appModel.fetchScheduleTabMonth(
+            for: key,
+            bypassingCache: true,
+            callSite: "ScheduleViewModel.updateNavigationLimit",
+            reason: "nextPublishedMonth"
+        ), !Task.isCancelled, games.contains(where: { monthKey(for: $0.scheduledStart) == key }) else { return }
+        latestPublishedMonth = max(latestPublishedMonth ?? nextMonth, nextMonth)
     }
 
     // apply 메서드는 전달된 값을 반영하고 내부 저장 상태를 갱신합니다.

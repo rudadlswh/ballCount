@@ -11,6 +11,15 @@
 
 import Foundation
 
+nonisolated enum ScheduleNavigationLimit {
+    static func latestAllowedMonth(currentDate: Date, latestPublishedMonth: Date?, calendar: Calendar) -> Date {
+        let publishedThrough = calendar.date(from: DateComponents(year: 2027, month: 9, day: 1)) ?? currentDate
+        let currentMonth = calendar.dateInterval(of: .month, for: currentDate)?.start ?? currentDate
+        let latestMonth = latestPublishedMonth.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
+        return max(publishedThrough, currentMonth, latestMonth ?? publishedThrough)
+    }
+}
+
 // ScheduleMonthCacheEntry 구조체는 ScheduleMonthCacheEntry 타입의 역할과 값을 정의합니다.
 struct ScheduleMonthCacheEntry: Sendable {
     let key: KBOMonthScheduleKey
@@ -71,7 +80,8 @@ struct SchedulePresentation: Sendable {
         attendedGameKeys: Set<String>,
         cachedMonthEntries: [String: ScheduleMonthCacheEntry],
         failedMonthKeys: Set<String>,
-        currentDate: Date
+        currentDate: Date,
+        latestPublishedMonth: Date? = nil
     ) async -> SchedulePresentation {
         await Task.detached(priority: .userInitiated) {
             buildSynchronously(
@@ -82,7 +92,8 @@ struct SchedulePresentation: Sendable {
                 attendedGameKeys: attendedGameKeys,
                 cachedMonthEntries: cachedMonthEntries,
                 failedMonthKeys: failedMonthKeys,
-                currentDate: currentDate
+                currentDate: currentDate,
+                latestPublishedMonth: latestPublishedMonth
             )
         }.value
     }
@@ -101,7 +112,8 @@ struct SchedulePresentation: Sendable {
         attendedGameKeys: Set<String>,
         cachedMonthEntries: [String: ScheduleMonthCacheEntry],
         failedMonthKeys: Set<String>,
-        currentDate: Date
+        currentDate: Date,
+        latestPublishedMonth: Date?
     ) -> SchedulePresentation {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
@@ -136,7 +148,13 @@ struct SchedulePresentation: Sendable {
         )
         let displayedMonthStart = startOfMonth(for: displayedMonth, calendar: calendar)
         let previousMonth = calendar.date(byAdding: .month, value: -1, to: displayedMonthStart)
+        let latestAllowedMonth = ScheduleNavigationLimit.latestAllowedMonth(
+            currentDate: currentDate,
+            latestPublishedMonth: latestPublishedMonth,
+            calendar: calendar
+        )
         let nextMonth = calendar.date(byAdding: .month, value: 1, to: displayedMonthStart)
+            .flatMap { $0 <= latestAllowedMonth ? $0 : nil }
         let isDisplayedMonthAvailable = true
         let statusMessage = failedMonthKeys.contains(displayedKeyText) && monthEntry == nil
             ? "월간 일정을 불러오지 못했습니다."
