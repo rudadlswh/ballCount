@@ -13,7 +13,6 @@ import SwiftUI
 
 // FilterChip 구조체는 FilterChip 타입의 역할과 값을 정의합니다.
 struct FilterChip: View {
-    @Environment(AppModel.self) private var appModel
     let title: String
     let isSelected: Bool
     let action: () -> Void
@@ -27,24 +26,17 @@ struct FilterChip: View {
                 .padding(.vertical, 10)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(backgroundStyle))
-                .overlay {
-                    Capsule().strokeBorder(isSelected ? (appModel.favoriteStadiumPalette?.secondaryTint ?? accent) : .clear, lineWidth: 1.5)
-                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var accent: Color {
-        appModel.favoriteStadiumPalette?.tint ?? KBOLivePalette.primary
-    }
-
     private var foregroundColor: Color {
-        isSelected ? accent : .secondary
+        isSelected ? StadiumPalette.app.textPrimary : StadiumPalette.app.textSecondary
     }
 
     private var backgroundStyle: AnyShapeStyle {
-        AnyShapeStyle(isSelected ? accent.opacity(0.08) : (appModel.favoriteStadiumPalette?.uniformSurface ?? Color(.tertiarySystemGroupedBackground)))
+        AnyShapeStyle(isSelected ? StadiumPalette.app.recessedSurface : StadiumPalette.app.uniformSurface)
     }
 }
 

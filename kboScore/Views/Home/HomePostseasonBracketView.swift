@@ -17,7 +17,7 @@ struct HomePostseasonBracketView: View {
                     Text("\(String(bracket.season)) POSTSEASON").font(.caption2.weight(.bold)).tracking(1.5)
                         .lineLimit(1).minimumScaleFactor(0.6)
                         .foregroundStyle(palette.tint)
-                    Text("우승까지의 길").font(.title3.bold())
+                    Text("우승까지의 길").font(.title2.weight(.semibold)).tracking(-0.8)
                 }
                 if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
                 Text(statusText)
@@ -46,7 +46,7 @@ struct HomePostseasonBracketView: View {
             }
         }
         .foregroundStyle(palette.textPrimary)
-        .cardSurface(padding: 16, cornerRadius: 22)
+        .cardSurface(padding: 16, cornerRadius: 20)
         .accessibilityIdentifier("homePostseasonBracket")
         .sheet(item: $selectedRound) { round in
             scheduleSheet(bracket.series[round.rawValue])

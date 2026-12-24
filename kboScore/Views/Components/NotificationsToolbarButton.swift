@@ -30,7 +30,7 @@ struct NotificationsToolbarButton: View {
 
                 notificationBadge(
                     count: appModel.unreadNotificationsCount,
-                    background: StadiumPalette.app.primary,
+                    background: StadiumPalette.app.signalFill,
                     xOffset: 10,
                     yOffset: -8
                 )

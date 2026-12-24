@@ -86,7 +86,7 @@ struct HomeView: View {
                                         Spacer(minLength: 0)
                                         Image(systemName: "chevron.right").font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
                                     }
-                                    .cardSurface(padding: 16, cornerRadius: 16)
+                                    .cardSurface(padding: 18, cornerRadius: 20)
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -143,7 +143,8 @@ struct HomeView: View {
                 Text("응원팀").font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
                 Image(systemName: "chevron.down").font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
             }
-            .cardSurface(padding: 8, cornerRadius: 14)
+            .padding(.trailing, 8)
+            .cardSurface(padding: 6, cornerRadius: 30)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("favoriteTeamMenu")
@@ -171,9 +172,9 @@ struct HomeView: View {
         VStack(spacing: 12) {
             Button { appModel.selectedTab = .standings } label: {
                 HStack {
-                    Text("\(snapshot.team.identity.shortLabel)의 시즌").font(.headline).foregroundStyle(StadiumPalette.app.textPrimary)
+                    Text("\(snapshot.team.identity.shortLabel)의 시즌").font(.title3.weight(.semibold)).tracking(-0.5).foregroundStyle(StadiumPalette.app.textPrimary)
                     Spacer()
-                    Text("전체 순위  ›").font(.caption.weight(.semibold)).foregroundStyle(StadiumPalette.app.tint)
+                    Text("전체 순위  ›").font(.subheadline.weight(.medium)).foregroundStyle(StadiumPalette.app.tint)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -184,7 +185,7 @@ struct HomeView: View {
                         Text("시즌 총 성적 · 정규시즌 \(snapshot.gamesPlayed)경기")
                             .font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
                         Text(snapshot.recordText)
-                            .font(.title2.weight(.semibold)).monospacedDigit()
+                            .font(.title.weight(.semibold)).tracking(-1).monospacedDigit()
                             .foregroundStyle(StadiumPalette.app.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -199,7 +200,7 @@ struct HomeView: View {
                     if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
                     AppMetric(value: snapshot.currentStreakText, label: "최근 흐름")
                 }
-            }.cardSurface(padding: 16)
+            }.cardSurface(padding: 20, cornerRadius: 20)
         }
     }
 
@@ -221,7 +222,7 @@ struct HomeView: View {
 private struct HomeHeroGameCard: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .largeTitle) private var scoreSize = 61.0
+    @ScaledMetric(relativeTo: .largeTitle) private var scoreSize = 100.0
     let summary: GameSummary
     let palette: StadiumPalette
 
@@ -229,13 +230,13 @@ private struct HomeHeroGameCard: View {
         VStack(alignment: .leading, spacing: 18) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    StatusBadge(status: summary.status)
+                    statusBadge
                     Text(HomeHeroGamePresentation.timeText(for: summary)).font(.caption.weight(.semibold))
                     Spacer(minLength: 0)
-                    Text(summary.venue).font(.caption).foregroundStyle(palette.textSecondary)
+                    Text(summary.venue).font(.caption).foregroundStyle(palette.onHeroSecondary)
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    StatusBadge(status: summary.status)
+                    statusBadge
                     Text("\(HomeHeroGamePresentation.timeText(for: summary)) · \(summary.venue)").font(.caption)
                 }
             }
@@ -247,12 +248,12 @@ private struct HomeHeroGameCard: View {
             } else {
                 HStack(spacing: 12) {
                     teamSide(summary.awayTeam, score: summary.awayScore, role: "원정", pitcher: summary.awayStartingPitcherName)
-                    Text(":").font(.title).foregroundStyle(palette.textSecondary)
+                    Text(":").font(.largeTitle.weight(.medium)).foregroundStyle(palette.onHeroSecondary)
                     teamSide(summary.homeTeam, score: summary.homeScore, role: "홈", pitcher: summary.homeStartingPitcherName)
                 }
             }
             if summary.status.isLiveLike {
-                Rectangle().fill(palette.ghostBorder).frame(height: 1)
+                Rectangle().fill(palette.onHeroBorder).frame(height: 1)
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         Text(liveSituation).font(.caption)
@@ -266,15 +267,20 @@ private struct HomeHeroGameCard: View {
                 }
             }
             Text("경기 자세히 보기")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(palette.primary, in: RoundedRectangle(cornerRadius: 15))
+                .background(palette.onHero, in: Capsule())
         }
-        .foregroundStyle(palette.textPrimary)
-        .cardSurface(padding: 16, cornerRadius: 22)
+        .foregroundStyle(palette.onHero)
+        .spotlightCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HomeHeroGamePresentation.accessibilityLabel(for: summary))
         .accessibilityHint("경기 상세 정보를 엽니다")
+    }
+
+    private var statusBadge: some View {
+        StatusBadge(status: summary.status, tintColor: summary.status.isLiveLike ? palette.signalFill : palette.onHero,
+                    backgroundColor: summary.status.isLiveLike ? palette.onHero : .black.opacity(0.3))
     }
 
     private var liveSituation: String {
@@ -284,32 +290,39 @@ private struct HomeHeroGameCard: View {
     private var countIndicators: some View {
         let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            count("B", value: KBOCountDisplay.balls(summary.balls), total: 3, color: Color(red: 84/255, green: 129/255, blue: 107/255))
-            count("S", value: KBOCountDisplay.strikes(summary.strikes), total: 2, color: Color(red: 184/255, green: 141/255, blue: 48/255))
-            count("O", value: KBOCountDisplay.outs(summary.outs), total: 2, color: palette.tint)
+            count("B", value: KBOCountDisplay.balls(summary.balls), total: 3)
+            count("S", value: KBOCountDisplay.strikes(summary.strikes), total: 2)
+            count("O", value: KBOCountDisplay.outs(summary.outs), total: 2)
         }
     }
 
-    private func count(_ label: String, value: Int?, total: Int, color: Color) -> some View {
+    private func count(_ label: String, value: Int?, total: Int) -> some View {
         HStack(spacing: 3) {
-            Text("\(label) \(value.map(String.init) ?? "–")").font(.caption2).foregroundStyle(palette.textSecondary)
+            Text("\(label) \(value.map(String.init) ?? "–")").font(.caption.weight(.semibold)).foregroundStyle(palette.onHeroSecondary)
             ForEach(0..<total, id: \.self) { i in
-                Circle().fill(i < (value ?? 0) ? color : palette.ghostBorder).frame(width: 4, height: 4)
+                Circle().fill(i < (value ?? 0) ? palette.onHero : palette.onHeroBorder).frame(width: 7, height: 7)
             }
         }.accessibilityLabel("\(label) \(value.map(String.init) ?? "정보 없음")")
     }
 
     private func teamSide(_ team: Team, score: Int?, role: String, pitcher: String?) -> some View {
-        VStack(spacing: 10) {
-            Text(team.identity.shortLabel).font(.headline)
+        let isFavorite = team.id == appModel.settings.favoriteTeamID
+        return VStack(spacing: 10) {
+            // 그라데이션 위에서는 강조색이 묻혀서 응원 팀을 흰 알약으로 구분합니다.
+            Text(team.identity.shortLabel).font(.title3.weight(.semibold))
+                .foregroundStyle(isFavorite ? .black : palette.onHero)
+                .padding(.horizontal, 14).padding(.vertical, 5)
+                .background(isFavorite ? palette.onHero : .clear, in: Capsule())
             if summary.showsLiveOrFinalScore {
                 Text(score.map(String.init) ?? "–")
-                    .font(.system(size: scoreSize, weight: .bold)).monospacedDigit()
-                    .foregroundStyle(team.id == appModel.settings.favoriteTeamID ? palette.tint : palette.textPrimary)
+                    .font(.system(size: scoreSize, weight: .semibold)).tracking(-2).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .padding(.vertical, -10)
+                    .foregroundStyle(palette.onHero)
             } else {
                 Text(HomeHeroGamePresentation.pitcherText(pitcher)).font(.subheadline).multilineTextAlignment(.center)
             }
-            Text(role).font(.caption).foregroundStyle(palette.textSecondary)
+            Text(role).font(.caption).foregroundStyle(palette.onHeroSecondary)
         }.frame(maxWidth: .infinity)
     }
 }

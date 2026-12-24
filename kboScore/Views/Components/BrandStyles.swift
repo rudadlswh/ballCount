@@ -16,8 +16,8 @@ enum KBOLivePalette {
     static let primary = StadiumPalette.app.tint
     static let secondary = StadiumPalette.app.tint
     static let background = StadiumPalette.app.background
-    static let live = StadiumPalette.app.tint
-    static let upcoming = Color.blue
+    static let live = StadiumPalette.app.signal
+    static let upcoming = StadiumPalette.app.tint
     static let final = Color.secondary
     static let weather = Color.orange
     static let cancellation = Color.secondary
@@ -253,10 +253,14 @@ struct HomeUniformTexture: View {
 }
 
 extension View {
+    func spotlightCard() -> some View {
+        modifier(SpotlightCard())
+    }
+
     func dashboardScreen() -> some View {
         background(StadiumPalette.app.background.ignoresSafeArea())
             .foregroundStyle(StadiumPalette.app.textPrimary)
-            .tint(StadiumPalette.app.tint)
+            .tint(StadiumPalette.app.textPrimary)
             .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -295,8 +299,29 @@ extension View {
     }
 }
 
+// 가장 중요한 숫자 하나를 올리는 그라데이션 타일입니다. 한 화면에 하나만 씁니다.
+private struct SpotlightCard: ViewModifier {
+    private let palette = StadiumPalette.app
+
+    func body(content: Content) -> some View {
+        content
+            .padding(22)
+            .background {
+                ZStack {
+                    LinearGradient(colors: [palette.spotlightViolet, palette.spotlightMagenta, palette.spotlightCoral],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    GeometryReader { proxy in
+                        RadialGradient(colors: [palette.spotlightOrange.opacity(0.7), .clear],
+                                       center: .bottomTrailing, startRadius: 0, endRadius: proxy.size.width * 0.4)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+    }
+}
+
 struct AppScreenHeader: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 30.0
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 34.0
     let title: String
     let subtitle: String
 
@@ -304,7 +329,7 @@ struct AppScreenHeader: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)
-                    .font(.system(size: titleSize, weight: .bold))
+                    .font(.system(size: titleSize, weight: .semibold)).tracking(-1.2)
                     .foregroundStyle(StadiumPalette.app.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
@@ -325,9 +350,9 @@ struct FavoriteTeamBadge: View {
     var body: some View {
         Text(teamID?.prefix(1).uppercased() ?? "B")
             .font(.system(size: 19, weight: .heavy))
-            .foregroundStyle(Color(red: 243/255, green: 240/255, blue: 226/255))
+            .foregroundStyle(StadiumPalette.app.onEmphasis)
             .frame(width: 34, height: 34)
-            .background(Color(red: 16/255, green: 28/255, blue: 45/255), in: RoundedRectangle(cornerRadius: 11))
+            .background(StadiumPalette.app.emphasisFill, in: Circle())
             .drawingGroup()
             .accessibilityHidden(true)
     }
@@ -348,7 +373,7 @@ struct AppSegmentedControl<Value: Hashable>: View {
                         .font(.subheadline.weight(selection == option.0 ? .semibold : .regular))
                         .foregroundStyle(selection == option.0 ? StadiumPalette.app.textPrimary : StadiumPalette.app.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selection == option.0 ? StadiumPalette.app.elevatedCard : .clear, in: Capsule())
+                        .background(selection == option.0 ? StadiumPalette.app.recessedSurface : .clear, in: Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -356,7 +381,7 @@ struct AppSegmentedControl<Value: Hashable>: View {
             }
         }
         .padding(4)
-        .background(StadiumPalette.app.recessedSurface, in: Capsule())
+        .background(StadiumPalette.app.elevatedCard, in: Capsule())
     }
 }
 
@@ -365,7 +390,7 @@ struct AppSectionTitle: View {
     var detail: String = ""
     var body: some View {
         HStack {
-            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Text(title).font(.title3.weight(.semibold)).tracking(-0.5).accessibilityAddTraits(.isHeader)
             Spacer()
             Text(detail).font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
         }
@@ -379,7 +404,7 @@ struct AppMetric: View {
     var body: some View {
         VStack(spacing: 5) {
             Text(value)
-                .font(.title2.weight(.semibold))
+                .font(.title.weight(.semibold)).tracking(-1)
                 .monospacedDigit()
                 .foregroundStyle(highlighted ? StadiumPalette.app.tint : StadiumPalette.app.textPrimary)
                 .multilineTextAlignment(.center)

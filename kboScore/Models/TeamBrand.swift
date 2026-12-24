@@ -21,18 +21,18 @@ struct StadiumPalette: Sendable {
     let background: Color
     private let raisedSurface: Color
 
-    // 모든 응원 팀에 동일한 시안의 라이트·다크 색상을 적용합니다.
+    // 바탕과 글자는 흑백으로 두고, 파랑은 선택·응원 팀에, 산호색은 라이브·패배·알림 신호에만 씁니다.
     static let app = StadiumPalette()
 
     private init() {
         id = "app"
-        primary = Color(hex: 0xC9273A)
-        secondary = Color(hex: 0x101C2D, darkHex: 0xF3F0E2)
-        tint = Color(hex: 0xB52336, darkHex: 0xFF8B98)
+        primary = Color(hex: 0x0070D6)
+        secondary = Color(hex: 0x111111, darkHex: 0xFFFFFF)
+        tint = Color(hex: 0x006BCC, darkHex: 0x0099FF)
         secondaryTint = tint
-        uniformSurface = Color(hex: 0xFCFAF3, darkHex: 0x16263A)
-        background = Color(hex: 0xF3F0E2, darkHex: 0x0B1524)
-        raisedSurface = Color(hex: 0xE8E6DC, darkHex: 0x223349)
+        uniformSurface = Color(hex: 0xF4F4F5, darkHex: 0x171717)
+        background = Color(hex: 0xFFFFFF, darkHex: 0x090909)
+        raisedSurface = Color(hex: 0xE4E4E7, darkHex: 0x2A2A2A)
     }
 
     private init(
@@ -78,12 +78,26 @@ struct StadiumPalette: Sendable {
     var recessedSurface: Color { raisedSurface }
     var glassSurface: Color { uniformSurface }
     var navigationSurface: Color { uniformSurface }
-    var tabBarSurface: Color { id == "app" ? Color(hex: 0xFCFAF3, darkHex: 0x1A2A3F) : uniformSurface }
-    var tabBarSelectionSurface: Color { id == "app" ? Color(hex: 0xF1DDDA, darkHex: 0x3D2739) : raisedSurface }
+    var tabBarSurface: Color { id == "app" ? Color(hex: 0xFFFFFF, darkHex: 0x171717) : uniformSurface }
+    var tabBarSelectionSurface: Color { id == "app" ? Color(hex: 0xE4E4E7, darkHex: 0x2A2A2A) : raisedSurface }
     var bellControlSurface: Color { uniformSurface }
-    var textPrimary: Color { id == "app" ? Color(hex: 0x101C2D, darkHex: 0xF3F0E2) : Color(.label) }
-    var textSecondary: Color { id == "app" ? Color(hex: 0x646860, darkHex: 0xACB9CA) : Color(hex: 0x595960, darkHex: 0xCFD3DB) }
-    var ghostBorder: Color { id == "app" ? Color(hex: 0xDEDCCD, darkHex: 0x2C3B4F) : secondaryTint.opacity(0.28) }
+    var textPrimary: Color { id == "app" ? Color(hex: 0x090909, darkHex: 0xFFFFFF) : Color(.label) }
+    var textSecondary: Color { id == "app" ? Color(hex: 0x5F5F64, darkHex: 0x9E9E9E) : Color(hex: 0x595960, darkHex: 0xCFD3DB) }
+    var ghostBorder: Color { id == "app" ? Color(hex: 0xDCDCDF, darkHex: 0x303030) : secondaryTint.opacity(0.28) }
+    // 선택된 칩과 주요 버튼: 라이트는 검정, 다크는 흰색으로 뒤집습니다.
+    var emphasisFill: Color { Color(hex: 0x111111, darkHex: 0xFFFFFF) }
+    var onEmphasis: Color { Color(hex: 0xFFFFFF, darkHex: 0x111111) }
+    // 라이브·패배·읽지 않은 알림처럼 바로 눈에 띄어야 하는 신호입니다.
+    var signal: Color { Color(hex: 0xC92A4C, darkHex: 0xFF5577) }
+    var signalFill: Color { Color(hex: 0xD12F52) }
+    // 스포트라이트 타일의 그라데이션으로, 흰 글자가 읽히도록 두 모드 모두 같은 진한 색을 씁니다.
+    var spotlightViolet: Color { Color(hex: 0x5B3DF0) }
+    var spotlightMagenta: Color { Color(hex: 0xA92CC9) }
+    var spotlightCoral: Color { Color(hex: 0xD63A62) }
+    var spotlightOrange: Color { Color(hex: 0xFF7A3D) }
+    var onHero: Color { .white }
+    var onHeroSecondary: Color { .white.opacity(0.88) }
+    var onHeroBorder: Color { .white.opacity(0.3) }
     var ambientShadow: Color { .clear }
     var weather: Color { .orange }
     var winDayFill: Color { tint.opacity(0.14) }

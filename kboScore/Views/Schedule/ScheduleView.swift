@@ -21,7 +21,7 @@ enum ScheduleDayResultAppearance: Equatable, Sendable {
     var color: Color? {
         switch self {
         case .win: Color(red: 36 / 255, green: 95 / 255, blue: 168 / 255)
-        case .loss: StadiumPalette.app.primary
+        case .loss: StadiumPalette.app.signalFill
         case .draw: Color(red: 0.36, green: 0.40, blue: 0.46)
         case .neutral: nil
         }
@@ -364,7 +364,7 @@ private struct ScheduleCalendarCardView: View {
             ForEach(weekdaySymbols, id: \.self) { symbol in
                 Text(symbol)
                     .font(.caption2)
-                    .foregroundStyle(symbol == "일" ? StadiumPalette.app.tint : StadiumPalette.app.textSecondary)
+                    .foregroundStyle(symbol == "일" ? StadiumPalette.app.signal : StadiumPalette.app.textSecondary)
                     .frame(maxWidth: .infinity)
             }
 
@@ -574,7 +574,7 @@ private struct ScheduleCalendarCardView: View {
         case .win:
             return Color(red: 36 / 255, green: 95 / 255, blue: 168 / 255)
         case .loss:
-            return StadiumPalette.app.primary
+            return StadiumPalette.app.signalFill
         case .draw, .neutral:
             return StadiumPalette.app.recessedSurface
         }

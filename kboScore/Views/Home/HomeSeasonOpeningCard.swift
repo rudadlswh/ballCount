@@ -2,7 +2,7 @@ import SwiftUI
 
 struct HomeSeasonOpeningCard: View {
     let countdown: SeasonOpeningCountdown
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize = 92.0
     private let palette = StadiumPalette.app
 
     private var title: String {
@@ -16,21 +16,16 @@ struct HomeSeasonOpeningCard: View {
     }
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 12))
-        layout {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(palette.textPrimary)
-                Text(dateText).font(.caption).foregroundStyle(palette.textSecondary)
-            }
-            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).font(.headline).foregroundStyle(palette.onHero)
             Text(countdown.badgeText)
-                .font(.title.weight(.bold)).monospacedDigit()
-                .foregroundStyle(palette.tint)
+                .font(.system(size: countdownSize, weight: .semibold)).tracking(-2).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.4)
+                .foregroundStyle(palette.onHero)
+            Text(dateText).font(.subheadline.weight(.medium)).foregroundStyle(palette.onHeroSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface(padding: 16, cornerRadius: 16)
+        .spotlightCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(countdown.daysRemaining == 0
             ? "\(title), \(dateText)"
@@ -55,14 +50,14 @@ struct HomeSeasonOpeningGameCard: View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
                 side(game.awayName, role: "원정")
-                Text("vs").font(.subheadline).foregroundStyle(palette.textSecondary)
+                Text("VS").font(.subheadline.weight(.medium)).foregroundStyle(palette.textSecondary)
                 side(game.homeName, role: "홈")
             }
             Text(scheduleText).font(.subheadline).foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .cardSurface(padding: 16, cornerRadius: 22)
+        .cardSurface(padding: 20, cornerRadius: 20)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("시즌 첫 경기, 원정 \(game.awayName) 대 홈 \(game.homeName), \(scheduleText)")
         .accessibilityIdentifier("homeSeasonOpeningGame")
@@ -71,7 +66,7 @@ struct HomeSeasonOpeningGameCard: View {
     private func side(_ name: String, role: String) -> some View {
         let isFavorite = favoriteTeamID != nil && SeasonOpeningGame.teamID(for: name) == favoriteTeamID
         return VStack(spacing: 6) {
-            Text(name).font(.title2.weight(.bold)).foregroundStyle(isFavorite ? palette.tint : palette.textPrimary)
+            Text(name).font(.largeTitle.weight(.semibold)).tracking(-1).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(isFavorite ? palette.tint : palette.textPrimary)
             Text(role).font(.caption).foregroundStyle(palette.textSecondary)
         }.frame(maxWidth: .infinity)
     }
