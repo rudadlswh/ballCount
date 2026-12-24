@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeSeasonOpeningCard: View {
     let countdown: SeasonOpeningCountdown
+    let favoriteTeamID: String?
     @ScaledMetric(relativeTo: .largeTitle) private var countdownSize = 92.0
     private let palette = StadiumPalette.app
 
@@ -25,7 +26,7 @@ struct HomeSeasonOpeningCard: View {
             Text(dateText).font(.subheadline.weight(.medium)).foregroundStyle(palette.onHeroSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .heroCard()
+        .heroCard(team: TeamColors.resolve(favoriteTeamID))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(countdown.daysRemaining == 0
             ? "\(title), \(dateText)"
@@ -64,10 +65,11 @@ struct HomeSeasonOpeningGameCard: View {
     }
 
     private func side(_ name: String, role: String) -> some View {
-        let isFavorite = favoriteTeamID != nil && SeasonOpeningGame.teamID(for: name) == favoriteTeamID
+        let teamID = SeasonOpeningGame.teamID(for: name)
+        let isFavorite = favoriteTeamID != nil && teamID == favoriteTeamID
         return VStack(spacing: 6) {
-            Text(name).font(.largeTitle.weight(.semibold)).tracking(-1).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(isFavorite ? palette.tint : palette.textPrimary)
-            Text(role).font(.caption).foregroundStyle(palette.textSecondary)
+            TeamNamePill(name: name, teamID: teamID)
+            Text(isFavorite ? "\(role) · 응원팀" : role).font(.caption).foregroundStyle(palette.textSecondary)
         }.frame(maxWidth: .infinity)
     }
 }

@@ -126,7 +126,7 @@ struct HomePostseasonBracketView: View {
                 Text("\(series.wins(for: team))").font(.caption2.bold()).monospacedDigit()
             }
         }
-        .foregroundStyle(team?.id == favoriteTeamID && team != nil ? palette.tint : (team == nil ? palette.textSecondary : palette.textPrimary))
+        .foregroundStyle(team?.id == favoriteTeamID && team != nil ? TeamColors.accent(favoriteTeamID) : (team == nil ? palette.textSecondary : palette.textPrimary))
         .padding(.horizontal, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

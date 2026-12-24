@@ -46,7 +46,7 @@ struct HomeView: View {
                     if let bracket = postseasonBracket {
                         HomePostseasonBracketView(bracket: bracket, favoriteTeamID: appModel.settings.favoriteTeamID)
                     } else if let countdown = openingCountdown {
-                        HomeSeasonOpeningCard(countdown: countdown)
+                        HomeSeasonOpeningCard(countdown: countdown, favoriteTeamID: appModel.settings.favoriteTeamID)
                     }
                     if let message = postseason.errorMessage { DataStatusBannerView(message: message) }
                     DashboardColumns {
@@ -174,7 +174,7 @@ struct HomeView: View {
                 HStack {
                     Text("\(snapshot.team.identity.shortLabel)의 시즌").font(.title3.weight(.semibold)).tracking(-0.5).foregroundStyle(StadiumPalette.app.textPrimary)
                     Spacer()
-                    Text("전체 순위  ›").font(.subheadline.weight(.medium)).foregroundStyle(StadiumPalette.app.tint)
+                    Text("전체 순위  ›").font(.subheadline.weight(.medium)).foregroundStyle(StadiumPalette.app.textSecondary)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -194,7 +194,8 @@ struct HomeView: View {
                 }
                 let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout())
                 layout {
-                    AppMetric(value: "\(snapshot.rank)위", label: "리그 순위", highlighted: true)
+                    AppMetric(value: "\(snapshot.rank)위", label: "리그 순위", highlighted: true,
+                              highlightColor: TeamColors.accent(snapshot.team.id))
                     if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
                     AppMetric(value: snapshot.winPercentageText, label: "승률")
                     if !dynamicTypeSize.isAccessibilitySize { Divider().frame(height: 44) }
@@ -308,11 +309,7 @@ private struct HomeHeroGameCard: View {
     private func teamSide(_ team: Team, score: Int?, role: String, pitcher: String?) -> some View {
         let isFavorite = team.id == appModel.settings.favoriteTeamID
         return VStack(spacing: 10) {
-            // 두 팀 점수는 같은 흰색이라 응원 팀 이름을 흰 알약으로 구분합니다.
-            Text(team.identity.shortLabel).font(.title3.weight(.semibold))
-                .foregroundStyle(isFavorite ? .black : palette.onHero)
-                .padding(.horizontal, 14).padding(.vertical, 5)
-                .background(isFavorite ? palette.onHero : .clear, in: Capsule())
+            TeamNamePill(name: team.identity.shortLabel, teamID: team.id)
             if summary.showsLiveOrFinalScore {
                 Text(score.map(String.init) ?? "–")
                     .font(.system(size: scoreSize, weight: .semibold)).tracking(-2).monospacedDigit()
@@ -322,7 +319,7 @@ private struct HomeHeroGameCard: View {
             } else {
                 Text(HomeHeroGamePresentation.pitcherText(pitcher)).font(.subheadline).multilineTextAlignment(.center)
             }
-            Text(role).font(.caption).foregroundStyle(palette.onHeroSecondary)
+            Text(isFavorite ? "\(role) · 응원팀" : role).font(.caption).foregroundStyle(palette.onHeroSecondary)
         }.frame(maxWidth: .infinity)
     }
 }

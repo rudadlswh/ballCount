@@ -155,6 +155,38 @@ struct StadiumPalette: Sendable {
     )
 }
 
+// 구단을 나타내는 곳에만 쓰는 상징색입니다. 화면 바탕과 버튼은 구단과 무관하게 StadiumPalette.app을 씁니다.
+struct TeamColors: Sendable {
+    // 흰 글자를 올리는 타일과 알약의 바탕색입니다.
+    let fill: Color
+    // 타일의 유니폼 줄무늬에 쓰는 보조색입니다.
+    let trim: Color
+    // 카드 위 글자에 쓰도록 표시 모드별로 밝기를 맞춘 색입니다.
+    let accent: Color
+
+    private init(fill: UInt32, trim: UInt32, accent: UInt32, darkAccent: UInt32) {
+        self.fill = Color(hex: fill)
+        self.trim = Color(hex: trim)
+        self.accent = Color(hex: accent, darkHex: darkAccent)
+    }
+
+    static let byTeamID: [String: TeamColors] = [
+        "doosan": TeamColors(fill: 0x211F55, trim: 0xF7262A, accent: 0x211F55, darkAccent: 0xA3A6F5),
+        "hanwha": TeamColors(fill: 0xC94A08, trim: 0x161616, accent: 0xB53F00, darkAccent: 0xFF7936),
+        "kia": TeamColors(fill: 0xD5122F, trim: 0x061520, accent: 0xC20F2A, darkAccent: 0xFF5C6E),
+        "kiwoom": TeamColors(fill: 0x6B0A1E, trim: 0xE3007E, accent: 0x7A0C22, darkAccent: 0xFF6DB3),
+        "kt": TeamColors(fill: 0x2A2A2D, trim: 0xEC1C24, accent: 0xC4121A, darkAccent: 0xFF5A5F),
+        "lg": TeamColors(fill: 0xA50034, trim: 0xC6C6C6, accent: 0xA50034, darkAccent: 0xFF6A92),
+        "lotte": TeamColors(fill: 0x0A2E5C, trim: 0x95CEEE, accent: 0x0A2E5C, darkAccent: 0x95CEEE),
+        "nc": TeamColors(fill: 0x00407A, trim: 0xE3C191, accent: 0x00407A, darkAccent: 0xE3C191),
+        "samsung": TeamColors(fill: 0x0066B3, trim: 0xC6C6C6, accent: 0x005FA8, darkAccent: 0x4DA8F0),
+        "ssg": TeamColors(fill: 0xCE0E2D, trim: 0xF6CF25, accent: 0xBE0C28, darkAccent: 0xFF6070)
+    ]
+
+    static func resolve(_ teamID: String?) -> TeamColors? { teamID.flatMap { byTeamID[$0] } }
+    static func accent(_ teamID: String?) -> Color { resolve(teamID)?.accent ?? StadiumPalette.app.tint }
+}
+
 private extension Color {
     // 유니폼 원색과 별개로, 작은 글자와 버튼에 쓰는 밝기를 표시 모드에 맞춥니다.
     init(hex: UInt32, lightHex: UInt32? = nil, darkHex: UInt32? = nil) {
