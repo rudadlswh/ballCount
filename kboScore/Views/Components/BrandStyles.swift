@@ -16,8 +16,8 @@ enum KBOLivePalette {
     static let primary = StadiumPalette.app.tint
     static let secondary = StadiumPalette.app.tint
     static let background = StadiumPalette.app.background
-    static let live = StadiumPalette.app.tint
-    static let upcoming = Color.blue
+    static let live = StadiumPalette.app.signal
+    static let upcoming = StadiumPalette.app.tint
     static let final = Color.secondary
     static let weather = Color.orange
     static let cancellation = Color.secondary
@@ -253,10 +253,14 @@ struct HomeUniformTexture: View {
 }
 
 extension View {
+    func heroCard(team: TeamColors? = nil) -> some View {
+        modifier(HeroCard(team: team))
+    }
+
     func dashboardScreen() -> some View {
         background(StadiumPalette.app.background.ignoresSafeArea())
             .foregroundStyle(StadiumPalette.app.textPrimary)
-            .tint(StadiumPalette.app.tint)
+            .tint(StadiumPalette.app.textPrimary)
             .toolbar(.hidden, for: .navigationBar)
     }
 
@@ -295,8 +299,47 @@ extension View {
     }
 }
 
+// 가장 중요한 숫자를 올리는 타일로, 구단을 넘기면 상징색과 유니폼 줄무늬를 입힙니다.
+private struct HeroCard: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let team: TeamColors?
+
+    func body(content: Content) -> some View {
+        content
+            .padding(22)
+            .background(alignment: .trailing) {
+                // 큰 글자에서는 글자와 겹칠 수 있어 줄무늬를 뺍니다.
+                if let team, !dynamicTypeSize.isAccessibilitySize {
+                    HStack(spacing: 5) {
+                        Rectangle().fill(team.trim).frame(width: 12)
+                        Rectangle().fill(team.trim).frame(width: 3)
+                    }
+                    .padding(.trailing, 28)
+                    .accessibilityHidden(true)
+                }
+            }
+            .background(team?.fill ?? StadiumPalette.app.heroSurface)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+}
+
+struct TeamNamePill: View {
+    let name: String
+    let teamID: String?
+
+    var body: some View {
+        Text(name)
+            .font(.title2.weight(.semibold)).tracking(-0.5)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18).padding(.vertical, 7)
+            .background(TeamColors.resolve(teamID)?.fill ?? StadiumPalette.app.heroSurface, in: Capsule())
+            .overlay { Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1) }
+    }
+}
+
 struct AppScreenHeader: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 30.0
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 34.0
     let title: String
     let subtitle: String
 
@@ -304,7 +347,7 @@ struct AppScreenHeader: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)
-                    .font(.system(size: titleSize, weight: .bold))
+                    .font(.system(size: titleSize, weight: .semibold)).tracking(-1.2)
                     .foregroundStyle(StadiumPalette.app.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text(subtitle)
@@ -325,9 +368,9 @@ struct FavoriteTeamBadge: View {
     var body: some View {
         Text(teamID?.prefix(1).uppercased() ?? "B")
             .font(.system(size: 19, weight: .heavy))
-            .foregroundStyle(Color(red: 243/255, green: 240/255, blue: 226/255))
+            .foregroundStyle(TeamColors.resolve(teamID) == nil ? StadiumPalette.app.onEmphasis : .white)
             .frame(width: 34, height: 34)
-            .background(Color(red: 16/255, green: 28/255, blue: 45/255), in: RoundedRectangle(cornerRadius: 11))
+            .background(TeamColors.resolve(teamID)?.fill ?? StadiumPalette.app.emphasisFill, in: Circle())
             .drawingGroup()
             .accessibilityHidden(true)
     }
@@ -348,7 +391,7 @@ struct AppSegmentedControl<Value: Hashable>: View {
                         .font(.subheadline.weight(selection == option.0 ? .semibold : .regular))
                         .foregroundStyle(selection == option.0 ? StadiumPalette.app.textPrimary : StadiumPalette.app.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selection == option.0 ? StadiumPalette.app.elevatedCard : .clear, in: Capsule())
+                        .background(selection == option.0 ? StadiumPalette.app.recessedSurface : .clear, in: Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -356,7 +399,7 @@ struct AppSegmentedControl<Value: Hashable>: View {
             }
         }
         .padding(4)
-        .background(StadiumPalette.app.recessedSurface, in: Capsule())
+        .background(StadiumPalette.app.elevatedCard, in: Capsule())
     }
 }
 
@@ -365,7 +408,7 @@ struct AppSectionTitle: View {
     var detail: String = ""
     var body: some View {
         HStack {
-            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Text(title).font(.title3.weight(.semibold)).tracking(-0.5).accessibilityAddTraits(.isHeader)
             Spacer()
             Text(detail).font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)
         }
@@ -376,12 +419,13 @@ struct AppMetric: View {
     let value: String
     let label: String
     var highlighted = false
+    var highlightColor = StadiumPalette.app.tint
     var body: some View {
         VStack(spacing: 5) {
             Text(value)
-                .font(.title2.weight(.semibold))
+                .font(.title.weight(.semibold)).tracking(-1)
                 .monospacedDigit()
-                .foregroundStyle(highlighted ? StadiumPalette.app.tint : StadiumPalette.app.textPrimary)
+                .foregroundStyle(highlighted ? highlightColor : StadiumPalette.app.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(label).font(.caption).foregroundStyle(StadiumPalette.app.textSecondary)

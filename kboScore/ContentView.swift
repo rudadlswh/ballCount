@@ -53,7 +53,7 @@ struct ContentView: View {
                             Label("설정", systemImage: "gearshape")
                         }
                 }
-                .tint(StadiumPalette.app.tint)
+                .tint(StadiumPalette.app.textPrimary)
             }
         }
         .task {

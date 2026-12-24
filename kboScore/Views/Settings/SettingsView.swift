@@ -112,7 +112,7 @@ struct SettingsView: View {
                     AppearancePhonePreview(option: option)
                     Text(option.rawValue).font(.caption.weight(.semibold))
                         .foregroundStyle(selected ? StadiumPalette.app.tint : StadiumPalette.app.textPrimary)
-                    Text(option == .system ? "기기 설정" : option == .light ? "아이보리" : "네이비")
+                    Text(option == .system ? "기기 설정" : option == .light ? "화이트" : "블랙")
                         .font(.caption2).foregroundStyle(StadiumPalette.app.textSecondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 108)
@@ -438,11 +438,11 @@ private struct AppearancePhonePreview: View {
     }
     var body: some View {
         VStack(spacing: 4) {
-            Capsule().fill(color(dark ? 0xF3F0E2 : 0x101C2D)).frame(width: 15, height: 3)
-            RoundedRectangle(cornerRadius: 4).fill(color(dark ? 0x16263A : 0xFCFAF3)).frame(height: 15)
-            RoundedRectangle(cornerRadius: 3).fill(color(0xC9273A)).frame(height: 8)
+            Capsule().fill(color(dark ? 0xFFFFFF : 0x111111)).frame(width: 15, height: 3)
+            RoundedRectangle(cornerRadius: 4).fill(color(dark ? 0x2A2A2A : 0xE4E4E7)).frame(height: 15)
+            RoundedRectangle(cornerRadius: 3).fill(StadiumPalette.app.primary).frame(height: 8)
         }.padding(5).frame(width: 39, height: 48)
-            .background(color(dark ? 0x0B1524 : 0xF3F0E2), in: RoundedRectangle(cornerRadius: 7))
+            .background(color(dark ? 0x090909 : 0xFFFFFF), in: RoundedRectangle(cornerRadius: 7))
             .accessibilityHidden(true)
     }
 }

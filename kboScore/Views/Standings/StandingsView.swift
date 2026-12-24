@@ -110,18 +110,18 @@ struct StandingsView: View {
                 let detailLayout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
                 detailLayout {
                     Text("MY TEAM").font(.caption2.weight(.semibold))
-                        .foregroundStyle(StadiumPalette.app.tint)
+                        .foregroundStyle(TeamColors.accent(snapshot.team.id))
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(StadiumPalette.app.tabBarSelectionSurface, in: Capsule())
                     Text(snapshot.team.identity.displayName).font(.subheadline.weight(.semibold))
                 }
                 detailLayout {
                     Text(snapshot.recordText).font(.headline)
-                    Text(snapshot.currentStreakText).font(.caption.weight(.semibold)).foregroundStyle(StadiumPalette.app.tint)
+                    Text(snapshot.currentStreakText).font(.caption.weight(.semibold)).foregroundStyle(TeamColors.accent(snapshot.team.id))
                 }
             }
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Text("\(snapshot.rank)위").font(.system(size: rankSize, weight: .bold)).foregroundStyle(StadiumPalette.app.tint)
+            Text("\(snapshot.rank)위").font(.system(size: rankSize, weight: .bold)).foregroundStyle(TeamColors.accent(snapshot.team.id))
         }.cardSurface(padding: 16)
     }
 
@@ -320,7 +320,7 @@ private struct StandingsRowView: View {
         HStack(spacing: 2) {
             Text("\(snapshot.rank)")
                 .monospacedDigit()
-                .foregroundStyle(isFavorite ? StadiumPalette.app.tint : StadiumPalette.app.textPrimary)
+                .foregroundStyle(isFavorite ? TeamColors.accent(snapshot.team.id) : StadiumPalette.app.textPrimary)
                 .lineLimit(1)
                 .frame(width: metrics.rankWidth, alignment: .trailing)
 
@@ -336,10 +336,10 @@ private struct StandingsRowView: View {
     private var teamCell: some View {
         HStack(spacing: 5) {
             Text(teamName)
-                .foregroundStyle(isFavorite ? StadiumPalette.app.tint : StadiumPalette.app.textPrimary)
+                .foregroundStyle(isFavorite ? TeamColors.accent(snapshot.team.id) : StadiumPalette.app.textPrimary)
                 .lineLimit(1)
             if isFavorite {
-                Circle().fill(StadiumPalette.app.tint).frame(width: 4, height: 4)
+                Circle().fill(TeamColors.accent(snapshot.team.id)).frame(width: 4, height: 4)
             }
         }
         .frame(width: metrics.teamColumnWidth, alignment: .leading)
@@ -410,7 +410,7 @@ private struct StandingsStatsCells: View {
             StandingsColumnValue(value: snapshot.gamesBehindText(leader: leader), width: metrics.gamesBehindWidth)
             StandingsColumnValue(value: snapshot.currentStreakText, width: metrics.streakWidth)
         }
-        .foregroundStyle(snapshot.team.id == appModel.settings.favoriteTeamID ? StadiumPalette.app.tint : StadiumPalette.app.textPrimary)
+        .foregroundStyle(snapshot.team.id == appModel.settings.favoriteTeamID ? TeamColors.accent(snapshot.team.id) : StadiumPalette.app.textPrimary)
     }
 }
 

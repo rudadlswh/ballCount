@@ -21,18 +21,18 @@ struct StadiumPalette: Sendable {
     let background: Color
     private let raisedSurface: Color
 
-    // 모든 응원 팀에 동일한 시안의 라이트·다크 색상을 적용합니다.
+    // 바탕과 글자는 흑백으로 두고, 파랑은 선택·응원 팀에, 산호색은 라이브·패배·알림 신호에만 씁니다.
     static let app = StadiumPalette()
 
     private init() {
         id = "app"
-        primary = Color(hex: 0xC9273A)
-        secondary = Color(hex: 0x101C2D, darkHex: 0xF3F0E2)
-        tint = Color(hex: 0xB52336, darkHex: 0xFF8B98)
+        primary = Color(hex: 0x0070D6)
+        secondary = Color(hex: 0x111111, darkHex: 0xFFFFFF)
+        tint = Color(hex: 0x006BCC, darkHex: 0x0099FF)
         secondaryTint = tint
-        uniformSurface = Color(hex: 0xFCFAF3, darkHex: 0x16263A)
-        background = Color(hex: 0xF3F0E2, darkHex: 0x0B1524)
-        raisedSurface = Color(hex: 0xE8E6DC, darkHex: 0x223349)
+        uniformSurface = Color(hex: 0xF4F4F5, darkHex: 0x171717)
+        background = Color(hex: 0xFFFFFF, darkHex: 0x090909)
+        raisedSurface = Color(hex: 0xE4E4E7, darkHex: 0x2A2A2A)
     }
 
     private init(
@@ -78,12 +78,23 @@ struct StadiumPalette: Sendable {
     var recessedSurface: Color { raisedSurface }
     var glassSurface: Color { uniformSurface }
     var navigationSurface: Color { uniformSurface }
-    var tabBarSurface: Color { id == "app" ? Color(hex: 0xFCFAF3, darkHex: 0x1A2A3F) : uniformSurface }
-    var tabBarSelectionSurface: Color { id == "app" ? Color(hex: 0xF1DDDA, darkHex: 0x3D2739) : raisedSurface }
+    var tabBarSurface: Color { id == "app" ? Color(hex: 0xFFFFFF, darkHex: 0x171717) : uniformSurface }
+    var tabBarSelectionSurface: Color { id == "app" ? Color(hex: 0xE4E4E7, darkHex: 0x2A2A2A) : raisedSurface }
     var bellControlSurface: Color { uniformSurface }
-    var textPrimary: Color { id == "app" ? Color(hex: 0x101C2D, darkHex: 0xF3F0E2) : Color(.label) }
-    var textSecondary: Color { id == "app" ? Color(hex: 0x646860, darkHex: 0xACB9CA) : Color(hex: 0x595960, darkHex: 0xCFD3DB) }
-    var ghostBorder: Color { id == "app" ? Color(hex: 0xDEDCCD, darkHex: 0x2C3B4F) : secondaryTint.opacity(0.28) }
+    var textPrimary: Color { id == "app" ? Color(hex: 0x090909, darkHex: 0xFFFFFF) : Color(.label) }
+    var textSecondary: Color { id == "app" ? Color(hex: 0x5F5F64, darkHex: 0x9E9E9E) : Color(hex: 0x595960, darkHex: 0xCFD3DB) }
+    var ghostBorder: Color { id == "app" ? Color(hex: 0xDCDCDF, darkHex: 0x303030) : secondaryTint.opacity(0.28) }
+    // 선택된 칩과 주요 버튼: 라이트는 검정, 다크는 흰색으로 뒤집습니다.
+    var emphasisFill: Color { Color(hex: 0x111111, darkHex: 0xFFFFFF) }
+    var onEmphasis: Color { Color(hex: 0xFFFFFF, darkHex: 0x111111) }
+    // 라이브·패배·읽지 않은 알림처럼 바로 눈에 띄어야 하는 신호입니다.
+    var signal: Color { Color(hex: 0xC92A4C, darkHex: 0xFF5577) }
+    var signalFill: Color { Color(hex: 0xD12F52) }
+    // 가장 중요한 숫자를 올리는 타일로, 두 모드 모두 어두운 단색 바탕에 흰 글자를 씁니다.
+    var heroSurface: Color { Color(hex: 0x111111, darkHex: 0x1F1F1F) }
+    var onHero: Color { .white }
+    var onHeroSecondary: Color { .white.opacity(0.88) }
+    var onHeroBorder: Color { .white.opacity(0.3) }
     var ambientShadow: Color { .clear }
     var weather: Color { .orange }
     var winDayFill: Color { tint.opacity(0.14) }
@@ -142,6 +153,38 @@ struct StadiumPalette: Sendable {
         lightPrimaryHex: 0xB60F1D, lightSecondaryHex: 0x755C00,
         awaySurfaceHex: 0x6D1524, awayPrimaryHex: 0xFFFFFF, awaySecondaryHex: 0xF6CF25
     )
+}
+
+// 구단을 나타내는 곳에만 쓰는 상징색입니다. 화면 바탕과 버튼은 구단과 무관하게 StadiumPalette.app을 씁니다.
+struct TeamColors: Sendable {
+    // 흰 글자를 올리는 타일과 알약의 바탕색입니다.
+    let fill: Color
+    // 타일의 유니폼 줄무늬에 쓰는 보조색입니다.
+    let trim: Color
+    // 카드 위 글자에 쓰도록 표시 모드별로 밝기를 맞춘 색입니다.
+    let accent: Color
+
+    private init(fill: UInt32, trim: UInt32, accent: UInt32, darkAccent: UInt32) {
+        self.fill = Color(hex: fill)
+        self.trim = Color(hex: trim)
+        self.accent = Color(hex: accent, darkHex: darkAccent)
+    }
+
+    static let byTeamID: [String: TeamColors] = [
+        "doosan": TeamColors(fill: 0x211F55, trim: 0xF7262A, accent: 0x211F55, darkAccent: 0xA3A6F5),
+        "hanwha": TeamColors(fill: 0xC94A08, trim: 0x161616, accent: 0xB53F00, darkAccent: 0xFF7936),
+        "kia": TeamColors(fill: 0xD5122F, trim: 0x061520, accent: 0xC20F2A, darkAccent: 0xFF5C6E),
+        "kiwoom": TeamColors(fill: 0x6B0A1E, trim: 0xE3007E, accent: 0x7A0C22, darkAccent: 0xFF6DB3),
+        "kt": TeamColors(fill: 0x2A2A2D, trim: 0xEC1C24, accent: 0xC4121A, darkAccent: 0xFF5A5F),
+        "lg": TeamColors(fill: 0xA50034, trim: 0xC6C6C6, accent: 0xA50034, darkAccent: 0xFF6A92),
+        "lotte": TeamColors(fill: 0x0A2E5C, trim: 0x95CEEE, accent: 0x0A2E5C, darkAccent: 0x95CEEE),
+        "nc": TeamColors(fill: 0x00407A, trim: 0xE3C191, accent: 0x00407A, darkAccent: 0xE3C191),
+        "samsung": TeamColors(fill: 0x0066B3, trim: 0xC6C6C6, accent: 0x005FA8, darkAccent: 0x4DA8F0),
+        "ssg": TeamColors(fill: 0xCE0E2D, trim: 0xF6CF25, accent: 0xBE0C28, darkAccent: 0xFF6070)
+    ]
+
+    static func resolve(_ teamID: String?) -> TeamColors? { teamID.flatMap { byTeamID[$0] } }
+    static func accent(_ teamID: String?) -> Color { resolve(teamID)?.accent ?? StadiumPalette.app.tint }
 }
 
 private extension Color {
