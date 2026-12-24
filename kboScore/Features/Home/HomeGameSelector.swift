@@ -57,6 +57,19 @@ enum HomeGameSelector {
         )
     }
 
+    // nextGame 메서드는 응원팀의 가장 가까운 예정 경기를 고릅니다.
+    // 그 경기가 시즌 첫 경기 카드와 같은 날이면 다음 날 경기로 건너뛰지 않고 nil을 반환합니다.
+    static func nextGame(in games: [GameDetail], favoriteTeamID: String?, openingGame: SeasonOpeningGame?) -> GameDetail? {
+        guard let nearest = games
+            .filter({ $0.status == .upcoming && $0.involves(teamID: favoriteTeamID) })
+            .min(by: { $0.scheduledStart < $1.scheduledStart }) else { return nil }
+        if let openingGame,
+           PostseasonBracket.calendar.isDate(nearest.scheduledStart, inSameDayAs: openingGame.scheduledStart) {
+            return nil
+        }
+        return nearest
+    }
+
     // priority 메서드는 이 타입의 주요 동작을 수행합니다.
     static func priority(for summary: GameSummary) -> Int {
         switch summary.status {

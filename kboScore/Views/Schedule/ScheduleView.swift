@@ -408,6 +408,7 @@ private struct ScheduleCalendarCardView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .disabled(!viewModel.canSelectDate(day.date))
                 .accessibilityLabel(dayAccessibilityLabel(for: day))
                 .accessibilityAddTraits(isSelected(day) ? .isSelected : [])
             }

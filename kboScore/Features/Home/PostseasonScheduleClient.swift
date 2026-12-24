@@ -1,23 +1,30 @@
 import Foundation
 import Observation
 
+nonisolated enum KBOScheduleListRequest {
+    static func fetch(seriesID: String, season: Int, month: String = "") async throws -> Data {
+        var request = URLRequest(url: URL(string: "https://www.koreabaseball.com/ws/Schedule.asmx/GetScheduleList")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+        request.setValue("https://www.koreabaseball.com/Schedule/Schedule.aspx", forHTTPHeaderField: "Referer")
+        request.httpBody = Data("leId=1&srIdList=\(seriesID)&seasonId=\(season)&gameMonth=\(month)&teamId=".utf8)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode),
+              let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], object["rows"] is [Any] else {
+            throw URLError(.badServerResponse)
+        }
+        return data
+    }
+}
+
 struct PostseasonScheduleClient: Sendable {
     nonisolated func fetch(season: Int) async throws -> [PostseasonRound: [GameDetail]] {
         try await withThrowingTaskGroup(of: (PostseasonRound, [GameDetail]).self) { group in
             for round in PostseasonRound.allCases {
                 group.addTask {
-                    var request = URLRequest(url: URL(string: "https://www.koreabaseball.com/ws/Schedule.asmx/GetScheduleList")!)
-                    request.httpMethod = "POST"
-                    request.timeoutInterval = 20
-                    request.cachePolicy = .reloadIgnoringLocalCacheData
-                    request.setValue("application/x-www-form-urlencoded; charset=UTF-8", forHTTPHeaderField: "Content-Type")
-                    request.setValue("https://www.koreabaseball.com/Schedule/Schedule.aspx", forHTTPHeaderField: "Referer")
-                    request.httpBody = Data("leId=1&srIdList=\(round.seriesID)&seasonId=\(season)&gameMonth=&teamId=".utf8)
-                    let (data, response) = try await URLSession.shared.data(for: request)
-                    guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode),
-                          let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], object["rows"] is [Any] else {
-                        throw URLError(.badServerResponse)
-                    }
+                    let data = try await KBOScheduleListRequest.fetch(seriesID: round.seriesID, season: season)
                     let payload = try KBOExternalResponseAdapter.normalize(data: data)
                     let teams = payload.teams.map(KBODataMapper.mapTeam)
                     let games = KBODataMapper.mapGames(payload.games, teams: teams)
