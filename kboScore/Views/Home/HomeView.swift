@@ -272,15 +272,15 @@ private struct HomeHeroGameCard: View {
                 .background(palette.onHero, in: Capsule())
         }
         .foregroundStyle(palette.onHero)
-        .spotlightCard()
+        .heroCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(HomeHeroGamePresentation.accessibilityLabel(for: summary))
         .accessibilityHint("경기 상세 정보를 엽니다")
     }
 
     private var statusBadge: some View {
-        StatusBadge(status: summary.status, tintColor: summary.status.isLiveLike ? palette.signalFill : palette.onHero,
-                    backgroundColor: summary.status.isLiveLike ? palette.onHero : .black.opacity(0.3))
+        StatusBadge(status: summary.status, tintColor: palette.onHero,
+                    backgroundColor: summary.status.isLiveLike ? palette.signalFill : palette.onHeroBorder)
     }
 
     private var liveSituation: String {
@@ -308,7 +308,7 @@ private struct HomeHeroGameCard: View {
     private func teamSide(_ team: Team, score: Int?, role: String, pitcher: String?) -> some View {
         let isFavorite = team.id == appModel.settings.favoriteTeamID
         return VStack(spacing: 10) {
-            // 그라데이션 위에서는 강조색이 묻혀서 응원 팀을 흰 알약으로 구분합니다.
+            // 두 팀 점수는 같은 흰색이라 응원 팀 이름을 흰 알약으로 구분합니다.
             Text(team.identity.shortLabel).font(.title3.weight(.semibold))
                 .foregroundStyle(isFavorite ? .black : palette.onHero)
                 .padding(.horizontal, 14).padding(.vertical, 5)

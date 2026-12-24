@@ -440,7 +440,7 @@ private struct AppearancePhonePreview: View {
         VStack(spacing: 4) {
             Capsule().fill(color(dark ? 0xFFFFFF : 0x111111)).frame(width: 15, height: 3)
             RoundedRectangle(cornerRadius: 4).fill(color(dark ? 0x2A2A2A : 0xE4E4E7)).frame(height: 15)
-            RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [StadiumPalette.app.spotlightViolet, StadiumPalette.app.spotlightCoral], startPoint: .leading, endPoint: .trailing)).frame(height: 8)
+            RoundedRectangle(cornerRadius: 3).fill(StadiumPalette.app.primary).frame(height: 8)
         }.padding(5).frame(width: 39, height: 48)
             .background(color(dark ? 0x090909 : 0xFFFFFF), in: RoundedRectangle(cornerRadius: 7))
             .accessibilityHidden(true)

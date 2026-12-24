@@ -25,7 +25,7 @@ struct HomeSeasonOpeningCard: View {
             Text(dateText).font(.subheadline.weight(.medium)).foregroundStyle(palette.onHeroSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .spotlightCard()
+        .heroCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(countdown.daysRemaining == 0
             ? "\(title), \(dateText)"

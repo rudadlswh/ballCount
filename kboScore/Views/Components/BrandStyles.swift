@@ -253,8 +253,8 @@ struct HomeUniformTexture: View {
 }
 
 extension View {
-    func spotlightCard() -> some View {
-        modifier(SpotlightCard())
+    func heroCard() -> some View {
+        cardSurface(padding: 22, cornerRadius: 24, fillColor: StadiumPalette.app.heroSurface)
     }
 
     func dashboardScreen() -> some View {
@@ -296,27 +296,6 @@ extension View {
     // stadiumNavigationChrome 메서드는 이 타입의 주요 동작을 수행합니다.
     func stadiumNavigationChrome(_ palette: StadiumPalette?) -> some View {
         modifier(StadiumNavigationChromeModifier(palette: palette))
-    }
-}
-
-// 가장 중요한 숫자 하나를 올리는 그라데이션 타일입니다. 한 화면에 하나만 씁니다.
-private struct SpotlightCard: ViewModifier {
-    private let palette = StadiumPalette.app
-
-    func body(content: Content) -> some View {
-        content
-            .padding(22)
-            .background {
-                ZStack {
-                    LinearGradient(colors: [palette.spotlightViolet, palette.spotlightMagenta, palette.spotlightCoral],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                    GeometryReader { proxy in
-                        RadialGradient(colors: [palette.spotlightOrange.opacity(0.7), .clear],
-                                       center: .bottomTrailing, startRadius: 0, endRadius: proxy.size.width * 0.4)
-                    }
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
     }
 }
 

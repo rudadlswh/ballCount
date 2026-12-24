@@ -90,11 +90,8 @@ struct StadiumPalette: Sendable {
     // 라이브·패배·읽지 않은 알림처럼 바로 눈에 띄어야 하는 신호입니다.
     var signal: Color { Color(hex: 0xC92A4C, darkHex: 0xFF5577) }
     var signalFill: Color { Color(hex: 0xD12F52) }
-    // 스포트라이트 타일의 그라데이션으로, 흰 글자가 읽히도록 두 모드 모두 같은 진한 색을 씁니다.
-    var spotlightViolet: Color { Color(hex: 0x5B3DF0) }
-    var spotlightMagenta: Color { Color(hex: 0xA92CC9) }
-    var spotlightCoral: Color { Color(hex: 0xD63A62) }
-    var spotlightOrange: Color { Color(hex: 0xFF7A3D) }
+    // 가장 중요한 숫자를 올리는 타일로, 두 모드 모두 어두운 단색 바탕에 흰 글자를 씁니다.
+    var heroSurface: Color { Color(hex: 0x111111, darkHex: 0x1F1F1F) }
     var onHero: Color { .white }
     var onHeroSecondary: Color { .white.opacity(0.88) }
     var onHeroBorder: Color { .white.opacity(0.3) }
