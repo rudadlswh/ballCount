@@ -204,12 +204,7 @@ struct HomeView: View {
     }
 
     private var nextGame: GameDetail? {
-        appModel.games.filter { $0.status == .upcoming && $0.involves(teamID: appModel.settings.favoriteTeamID) }
-            .sorted { $0.scheduledStart < $1.scheduledStart }
-            .first { game in
-                // 시즌 첫 경기 카드와 같은 경기를 두 번 보여주지 않습니다.
-                openingGame.map { !PostseasonBracket.calendar.isDate(game.scheduledStart, inSameDayAs: $0.scheduledStart) } ?? true
-            }
+        HomeGameSelector.nextGame(in: appModel.games, favoriteTeamID: appModel.settings.favoriteTeamID, openingGame: openingGame)
     }
 
     // 개막일이 발표되기 전의 비시즌에도 숨기도록 시즌 종료 여부를 함께 봅니다.

@@ -40,6 +40,8 @@ final class ScheduleViewModel: ObservableObject {
     private let refreshCoordinator = ScheduleRefreshCoordinator()
     private var pendingAutomaticSelectionMonthKey: KBOMonthScheduleKey?
     private var latestPublishedMonth: Date?
+    private var navigationLimitTask: Task<Void, Never>?
+    private var presentationGeneration = 0
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
@@ -185,6 +187,8 @@ final class ScheduleViewModel: ObservableObject {
         favoriteTeamID: String?,
         attendedGameKeys: Set<String>
     ) async {
+        presentationGeneration += 1
+        let generation = presentationGeneration
         let presentation = await SchedulePresentation.build(
             displayedMonth: displayedMonth,
             selectedDate: selectedDate,
@@ -196,6 +200,8 @@ final class ScheduleViewModel: ObservableObject {
             currentDate: Date(),
             latestPublishedMonth: latestPublishedMonth
         )
+        // 계산하는 동안 더 최신 상태로 다시 그리기 시작했으면 늦게 끝난 결과는 버립니다.
+        guard generation == presentationGeneration else { return }
         apply(presentation)
     }
 
@@ -224,7 +230,7 @@ final class ScheduleViewModel: ObservableObject {
             callSite: "ScheduleViewModel.loadMonth"
         ) {
             applyPendingAutomaticSelectionIfNeeded(for: key)
-            setLoadingDisplayedMonth(false)
+            setLoadingDisplayedMonth(false, for: key)
             await rebuildPresentation(
                 favoriteTeamID: appModel.settings.favoriteTeamID,
                 attendedGameKeys: appModel.attendedGameKeys
@@ -232,7 +238,7 @@ final class ScheduleViewModel: ObservableObject {
         }
         let hasCachedMonth = refreshCoordinator.hasCachedMonth(key)
 
-        setLoadingDisplayedMonth(hasCachedMonth == false)
+        setLoadingDisplayedMonth(hasCachedMonth == false, for: key)
         if forceRefresh, hasCachedMonth {
             await rebuildPresentation(
                 favoriteTeamID: appModel.settings.favoriteTeamID,
@@ -240,7 +246,7 @@ final class ScheduleViewModel: ObservableObject {
             )
         }
         defer {
-            setLoadingDisplayedMonth(false)
+            setLoadingDisplayedMonth(false, for: key)
         }
         await refreshCoordinator.loadMonth(
             key,
@@ -250,20 +256,32 @@ final class ScheduleViewModel: ObservableObject {
             reason: forceRefresh ? "refreshDisplayedMonth" : "loadDisplayedMonth"
         )
 
-        await updateNavigationLimit(appModel: appModel)
+        applyKnownNavigationLimit(appModel: appModel)
         applyPendingAutomaticSelectionIfNeeded(for: key)
         await rebuildPresentation(
             favoriteTeamID: appModel.settings.favoriteTeamID,
             attendedGameKeys: appModel.attendedGameKeys
         )
+        checkNextPublishedMonthIfNeeded(appModel: appModel)
     }
 
-    private func updateNavigationLimit(appModel: AppModel) async {
+    private func applyKnownNavigationLimit(appModel: AppModel) {
         if let knownMonth = appModel.nearestScheduleMonth(to: .distantFuture, filter: .all) {
             latestPublishedMonth = max(latestPublishedMonth ?? knownMonth, knownMonth)
         }
-        guard !Task.isCancelled, startOfMonth(for: displayedMonth) == latestAllowedMonth else { return }
+    }
 
+    // 이동 가능한 마지막 달이면 다음 달 공개 여부를 확인합니다. 일정 표시와 새로고침이 기다리지 않도록 별도 작업으로 실행합니다.
+    private func checkNextPublishedMonthIfNeeded(appModel: AppModel) {
+        guard !Task.isCancelled, navigationLimitTask == nil,
+              startOfMonth(for: displayedMonth) == latestAllowedMonth else { return }
+        navigationLimitTask = Task {
+            await updateNavigationLimit(appModel: appModel)
+            navigationLimitTask = nil
+        }
+    }
+
+    private func updateNavigationLimit(appModel: AppModel) async {
         // Check the month beyond the published range so newly registered games unlock navigation.
         let nextMonth = shiftedMonth(from: latestAllowedMonth, by: 1)
         let key = monthKey(for: nextMonth)
@@ -272,8 +290,15 @@ final class ScheduleViewModel: ObservableObject {
             bypassingCache: true,
             callSite: "ScheduleViewModel.updateNavigationLimit",
             reason: "nextPublishedMonth"
-        ), !Task.isCancelled, games.contains(where: { monthKey(for: $0.scheduledStart) == key }) else { return }
-        latestPublishedMonth = max(latestPublishedMonth ?? nextMonth, nextMonth)
+        ), games.contains(where: { monthKey(for: $0.scheduledStart) == key }) else { return }
+        let updatedMonth = max(latestPublishedMonth ?? nextMonth, nextMonth)
+        guard updatedMonth != latestPublishedMonth else { return }
+        latestPublishedMonth = updatedMonth
+        // 선택한 날짜와 로딩 상태는 건드리지 않고 현재 화면의 이동 범위만 다시 계산합니다.
+        await rebuildPresentation(
+            favoriteTeamID: appModel.settings.favoriteTeamID,
+            attendedGameKeys: appModel.attendedGameKeys
+        )
     }
 
     // apply 메서드는 전달된 값을 반영하고 내부 저장 상태를 갱신합니다.
@@ -297,6 +322,12 @@ final class ScheduleViewModel: ObservableObject {
         guard isLoadingDisplayedMonth != isLoading else { return }
         objectWillChange.send()
         isLoadingDisplayedMonth = isLoading
+    }
+
+    // 다른 달로 이동한 뒤 이어진 이전 달 작업이 현재 달의 로딩 상태를 바꾸지 않게 합니다.
+    private func setLoadingDisplayedMonth(_ isLoading: Bool, for key: KBOMonthScheduleKey) {
+        guard displayedMonthKey == key else { return }
+        setLoadingDisplayedMonth(isLoading)
     }
 
     // applyPendingAutomaticSelectionIfNeeded 메서드는 전달된 값을 반영하고 내부 저장 상태를 갱신합니다.

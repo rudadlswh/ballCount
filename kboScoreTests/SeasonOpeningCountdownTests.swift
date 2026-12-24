@@ -70,6 +70,37 @@ struct SeasonOpeningCountdownTests {
         #expect(offline.games.isEmpty)
     }
 
+    @Test func hidesNextGameWhenNearestGameIsOpeningGame() {
+        let opening = game("한화", "LG", "2027-03-20T14:00:00+09:00", "잠실")
+        let exhibition = upcomingGame("2027-03-14T13:00:00+09:00")
+        let openingDay = upcomingGame("2027-03-20T14:00:00+09:00")
+        let dayAfter = upcomingGame("2027-03-21T14:00:00+09:00")
+        func next(_ games: [GameDetail], opening: SeasonOpeningGame?) -> GameDetail? {
+            HomeGameSelector.nextGame(in: games, favoriteTeamID: "lg", openingGame: opening)
+        }
+        #expect(next([dayAfter, openingDay], opening: opening) == nil)
+        #expect(next([dayAfter, openingDay, exhibition], opening: opening)?.id == exhibition.id)
+        #expect(next([dayAfter, openingDay], opening: nil)?.id == openingDay.id)
+        #expect(next([], opening: opening) == nil)
+        // 한국 시간으로는 개막 전날 밤이라 UTC 날짜와 관계없이 다른 날입니다.
+        let previousNight = upcomingGame("2027-03-19T23:30:00+09:00")
+        #expect(next([openingDay, previousNight], opening: opening)?.id == previousNight.id)
+    }
+
+    private func upcomingGame(_ start: String) -> GameDetail {
+        GameDetail(
+            id: UUID(), scheduledStart: date(start), venue: "잠실",
+            awayTeam: Team(id: "hanwha", name: "한화", shortName: "한화", englishName: "Hanwha", markText: "H"),
+            homeTeam: Team(id: "lg", name: "LG", shortName: "LG", englishName: "LG", markText: "L"),
+            awayScore: nil, homeScore: nil, status: .upcoming,
+            seasonClassification: .regularSeason,
+            inningText: "", bases: nil, balls: nil, strikes: nil, outs: nil,
+            highlightText: nil, events: [], note: nil,
+            providerGameID: nil,
+            awayStartingPitcherName: nil, homeStartingPitcherName: nil
+        )
+    }
+
     private static let schedule = #"""
     {"rows":[
     {"row":[{"Text":"03.20(토)","Class":"day"},{"Text":"<b>14:00</b>","Class":"time"},{"Text":"<span>한화</span><em><span>vs</span></em><span>LG</span>","Class":"play"},{"Text":"","Class":"relay"},{"Text":"잠실","Class":null},{"Text":"-","Class":null}]},
