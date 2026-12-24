@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var postseason = HomePostseasonModel()
+    @State private var seasonOpening = SeasonOpeningModel()
     @State private var isVisible = false
 
     private var liveRefreshTaskID: String? {
@@ -24,6 +25,15 @@ struct HomeView: View {
         return HomeSeasonRecordVisibility.isOffseason(at: Date(), postseason: bracket)
     }
 
+    private var openingCountdown: SeasonOpeningCountdown? {
+        postseasonBracket == nil ? seasonOpening.countdown : nil
+    }
+
+    private var openingGame: SeasonOpeningGame? {
+        guard let openingCountdown, openingCountdown.daysRemaining > 0 || appModel.todayGames.isEmpty else { return nil }
+        return .featured(in: seasonOpening.games, favoriteTeamID: appModel.settings.favoriteTeamID)
+    }
+
     var body: some View {
         NavigationStack {
             DashboardScrollView {
@@ -35,11 +45,17 @@ struct HomeView: View {
                     }
                     if let bracket = postseasonBracket {
                         HomePostseasonBracketView(bracket: bracket, favoriteTeamID: appModel.settings.favoriteTeamID)
+                    } else if let countdown = openingCountdown {
+                        HomeSeasonOpeningCard(countdown: countdown)
                     }
                     if let message = postseason.errorMessage { DataStatusBannerView(message: message) }
                     DashboardColumns {
                         VStack(alignment: .leading, spacing: 18) {
-                            if appModel.isLoading && appModel.games.isEmpty {
+                            if let openingGame {
+                                AppSectionTitle(title: "시즌 첫 경기")
+                                HomeSeasonOpeningGameCard(game: openingGame, favoriteTeamID: appModel.settings.favoriteTeamID)
+                            }
+                            if appModel.isLoading && appModel.games.isEmpty && openingGame == nil {
                                 ProgressView("경기를 불러오는 중")
                                     .frame(maxWidth: .infinity, minHeight: 200)
                             } else if let message = appModel.loadErrorMessage, appModel.games.isEmpty {
@@ -83,6 +99,7 @@ struct HomeView: View {
             .refreshable {
                 await appModel.refreshHome()
                 await postseason.refresh(force: true)
+                await seasonOpening.refresh(force: true)
             }
             .task { await appModel.loadStandingsIfNeeded() }
             .onAppear { isVisible = true }
@@ -98,6 +115,13 @@ struct HomeView: View {
                 guard scenePhase == .active, appModel.selectedTab == .home else { return }
                 while !Task.isCancelled {
                     await postseason.refresh()
+                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                }
+            }
+            .task(id: scenePhase == .active && appModel.selectedTab == .home) {
+                guard scenePhase == .active, appModel.selectedTab == .home else { return }
+                while !Task.isCancelled {
+                    await seasonOpening.refresh()
                     do { try await Task.sleep(for: .seconds(60)) } catch { return }
                 }
             }
@@ -127,6 +151,8 @@ struct HomeView: View {
 
     @ViewBuilder private var gameSection: some View {
         switch homeContentState {
+        case .noGames where openingGame != nil:
+            EmptyView()
         case .noGames, .noFilteredGames:
             EmptyStateView(systemImage: "sportscourt", title: "표시할 경기가 없습니다", message: "오늘 등록된 경기가 없습니다.")
         case let .fallbackStandings(title, subtitle, snapshots):
@@ -179,14 +205,21 @@ struct HomeView: View {
 
     private var nextGame: GameDetail? {
         appModel.games.filter { $0.status == .upcoming && $0.involves(teamID: appModel.settings.favoriteTeamID) }
-            .sorted { $0.scheduledStart < $1.scheduledStart }.first
+            .sorted { $0.scheduledStart < $1.scheduledStart }
+            .first { game in
+                // 시즌 첫 경기 카드와 같은 경기를 두 번 보여주지 않습니다.
+                openingGame.map { !PostseasonBracket.calendar.isDate(game.scheduledStart, inSameDayAs: $0.scheduledStart) } ?? true
+            }
     }
+
+    // 개막일이 발표되기 전의 비시즌에도 숨기도록 시즌 종료 여부를 함께 봅니다.
+    private var hidesWeeklyStandings: Bool { openingCountdown != nil || showsSeasonRecord }
 
     private var homeContentState: HomeContentState {
         HomeContentState.make(todayGames: appModel.todayGames, filteredGames: appModel.filteredHomeGames,
                               filteredGameDetails: appModel.filteredHomeGameDetails,
                               fallbackTitle: appModel.homeFallbackTitleText, fallbackSubtitle: appModel.homeFallbackSubtitleText,
-                              fallbackSnapshots: appModel.homeFallbackStandingsSnapshots)
+                              fallbackSnapshots: hidesWeeklyStandings ? [] : appModel.homeFallbackStandingsSnapshots)
     }
 }
 
